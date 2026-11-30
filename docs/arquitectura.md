@@ -1,6 +1,6 @@
 # Arquitectura del asistente para profesionales independientes
 
-Estado documentado: 25 de noviembre de 2026.
+Documentación actualizada: 30 de noviembre de 2026.
 
 ## Objetivo
 
@@ -52,6 +52,8 @@ piden al modelo declarar que no dispone de información suficiente.
 | `grafo_supervision.py` | Pausar el flujo para aprobar o rechazar una propuesta de prompt. |
 | `prompt_activo.py` | Aplicar la decisión y cargar la versión seleccionada. |
 | `agente_con_herramientas.py` | Ofrecer herramientas del catálogo y memoria de conversación. |
+| `agente_documental.py` | Coordinar la conversación documental con memoria por sesión. |
+| `herramienta_documental.py` | Exponer el RAG como herramienta y conservar respuesta, fuentes y trazabilidad. |
 
 ## Documentos e índice
 
@@ -93,14 +95,50 @@ El punto de control del grafo utiliza memoria del proceso.
 La selección activa se conserva localmente mediante `prompt_activo.py`.
 No se ha implementado un sistema de usuarios, roles o aprobaciones remotas.
 
-## Agente con memoria
+## Agente documental con memoria
 
-El agente utiliza herramientas para consultar el catálogo JSON
-y conserva el historial durante la sesión.
+El asistente dispone de un agente documental que integra el RAG
+mediante la herramienta consultar_documentos.
 
-Actualmente funciona por separado del RAG documental.
-Integrarlo mediante una herramienta de consulta documental es una
-mejora opcional pendiente; no se presenta como funcionalidad terminada.
+El agente interpreta la consulta y utiliza el historial para resolver
+preguntas de seguimiento. La herramienta recupera información del
+índice persistente y devuelve la respuesta documental, sus fuentes
+y el trace_id de la consulta.
+
+La respuesta de la herramienta se entrega directamente al usuario,
+sin una reescritura posterior del agente que pueda alterar las citas.
+
+### Componentes
+
+- agente_documental.py: construye el agente y permite mantener una
+  conversación desde la terminal.
+- herramienta_documental.py: expone el RAG instrumentado como una
+  herramienta con argumentos validados.
+- registro_rag.py: ejecuta la recuperación, los controles de seguridad,
+  la generación, la validación de citas y el registro de consumo.
+
+### Memoria y límites
+
+Cada sesión conserva un historial independiente durante la ejecución.
+El historial se pierde al cerrar el programa.
+
+Los tiempos, tokens y costos registrados corresponden al RAG;
+no incluyen las llamadas adicionales del planificador del agente.
+El costo de embeddings tampoco está incluido en la estimación.
+
+La aplicación todavía no consulta disponibilidad ni registra,
+envía o confirma reservas.
+
+### Verificación
+
+El 26 de noviembre de 2026 se verificaron nueve pruebas automatizadas
+del agente y de la herramienta documental, sin llamadas a Gemini.
+
+También se comprobó una conversación real: consulta de precio,
+seguimiento sobre duración y abstención ante una dirección ausente
+del corpus.
+
+Consultar la [evidencia del agente documental](evaluaciones/agente-documental.md).
 
 ## Observabilidad y evaluación
 
