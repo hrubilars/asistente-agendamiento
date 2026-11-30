@@ -13,6 +13,126 @@ y condiciones utilizados son datos de ejemplo.
 La aplicación no consulta disponibilidad real ni registra, envía,
 modifica, cancela o confirma reservas.
 
+## API HTTP — Bloque 35
+
+El asistente permite realizar consultas documentales mediante FastAPI.
+Está orientado a profesionales independientes; la fotografía es el
+caso de demostración actual.
+
+### Preparación
+
+Desde la raíz del proyecto, activa el entorno virtual e instala
+las dependencias:
+
+```bash
+source venv/bin/activate
+python -m pip install -r requirements.txt
+```
+
+Para realizar consultas documentales, configura GEMINI_API_KEY
+en el archivo local .env y prepara el índice siguiendo las
+instrucciones de indexación de este README.
+
+### Iniciar el servidor
+
+Ejecuta desde la raíz del proyecto:
+
+```bash
+python -m uvicorn servicio.main:app --reload --port 8000
+```
+
+La terminal permanece ocupada mientras el servidor está funcionando.
+Para detenerlo, pulsa Control + C.
+
+La opción --reload se utiliza durante el desarrollo.
+
+### Endpoints disponibles
+
+| Método | Ruta | Función |
+|---|---|---|
+| GET | /salud | Comprobar que la API responde. |
+| POST | /consultas | Consultar los documentos del profesional. |
+
+Documentación interactiva:
+
+http://127.0.0.1:8000/docs
+
+Esquema OpenAPI:
+
+http://127.0.0.1:8000/openapi.json
+
+El servidor y su documentación pueden iniciarse sin configurar
+la clave ni abrir el índice. El modelo y el índice se preparan
+cuando llega la primera consulta documental válida.
+
+La respuesta de /salud comprueba únicamente el servidor HTTP;
+no verifica la disponibilidad de Gemini ni la configuración del RAG.
+
+### Ejemplo de consulta
+
+En /docs, despliega POST /consultas, pulsa Try it out y envía:
+
+```json
+{
+  "pregunta": "¿Cuánto cuesta la sesión familiar y cuánto dura?"
+}
+```
+
+Respuesta de ejemplo; la redacción puede variar:
+
+```json
+{
+  "respuesta": "La sesión familiar dura 60 minutos y cuesta $55.000 CLP [1].",
+  "fuentes": [
+    "docs/corpus/sesion-familiar.md"
+  ]
+}
+```
+
+Cuando los documentos no permiten responder:
+
+```json
+{
+  "respuesta": "No tengo información suficiente en los documentos para responder.",
+  "fuentes": []
+}
+```
+
+Las consultas documentales realizan llamadas al proveedor.
+Se reutilizan los controles y registros del RAG en logs/rag.jsonl.
+Esta entrada no agrega automáticamente evidencias a
+docs/evaluaciones/registros_latencia_costo.jsonl.
+
+### Organización
+
+- servicio/esquemas.py: modelos de entrada y salida.
+- servicio/logica.py: conexión con el RAG y carga perezosa de recursos.
+- servicio/main.py: aplicación FastAPI y endpoints.
+- tests/test_api.py: pruebas de la capa HTTP con lógica simulada.
+
+### Verificación
+
+```bash
+python -m pytest tests/test_api.py -v
+```
+
+El 30 de noviembre de 2026 se aprobaron cinco casos automatizados,
+sin llamadas a Gemini: salud, documentación interactiva,
+esquema OpenAPI, respuesta con fuentes y abstención.
+
+También se comprobaron desde /docs dos consultas reales:
+precio y duración de la sesión familiar, y una pregunta sobre
+una dirección ausente del corpus.
+
+### Alcance actual
+
+El endpoint /consultas ejecuta consultas directas al RAG.
+Todavía no incorpora la memoria del agente documental.
+
+La API no consulta disponibilidad ni registra o confirma reservas.
+La validación ampliada de entradas y el formato uniforme de errores
+se incorporarán en el Bloque 36.
+
 ## Ejecutar el RAG — Gate 2
 
 Todos los comandos se ejecutan desde la raíz del repositorio,
@@ -559,7 +679,8 @@ La consulta de disponibilidad y la gestión de reservas siguen fuera
 del alcance implementado. Su incorporación se definirá en el diseño
 funcional del producto final.
 
-FastAPI y Docker corresponden a la siguiente etapa del curso.
+FastAPI ya expone las consultas documentales mediante HTTP.
+Docker corresponde a la siguiente etapa del curso.
 
 ## Cliente modular — Bloques 12 y 13
 
