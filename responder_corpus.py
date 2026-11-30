@@ -92,14 +92,8 @@ def validar_citas(respuesta, mapa_citas):
 
 def responder(almacen, modelo, pregunta, k=2):
     """Recupera evidencia, genera una respuesta y revisa sus referencias."""
-    # NUEVO: rechaza preguntas sospechosas antes de consultar el índice.
+    # Rechaza preguntas sospechosas antes de consultar el índice.
     pregunta = validar_pregunta_segura(pregunta)
-
-    # Primera llamada a Gemini: convertir la pregunta en un embedding.
-    # Chroma usa ese vector para buscar hasta k fragmentos.
-    fragmentos = recuperar_fragmentos(almacen, pregunta, k=k)
-
-    """Recupera evidencia, genera una respuesta y revisa sus referencias."""
     # Primera llamada a Gemini: convertir la pregunta en un embedding.
     # Chroma usa ese vector para buscar hasta k fragmentos en el índice existente.
     fragmentos = recuperar_fragmentos(almacen, pregunta, k=k)
