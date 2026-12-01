@@ -5,6 +5,7 @@ from unittest.mock import Mock
 import pytest
 from fastapi.testclient import TestClient
 
+from casos import CASOS, ejecutar_caso
 from servicio import logica
 from servicio.main import app
 
@@ -100,3 +101,87 @@ def test_consulta_conserva_abstencion(cliente, monkeypatch):
         "respuesta": texto,
         "fuentes": [],
     }
+
+def respuesta_simulada(pregunta):
+    """Proporciona respuestas controladas para probar el contrato HTTP."""
+
+    # Simulamos únicamente los dos casos que necesitan ejecutar
+    # la lógica. Las entradas inválidas deben rechazarse antes.
+    if pregunta == "¿Cuánto cuesta la sesión familiar y cuánto dura?":
+        return (
+            "La sesión familiar cuesta $55.000 CLP y dura 60 minutos [1].",
+            ["docs/corpus/sesion-familiar.md"],
+        )
+
+    if pregunta == "¿Cuál es la dirección exacta del estudio?":
+        return (
+            "No tengo información suficiente en los documentos para responder.",
+            [],
+        )
+
+    # Detecta si una entrada que debía rechazarse llegó a la lógica.
+    raise AssertionError("Una pregunta inesperada llegó a la lógica.")
+
+
+@pytest.mark.parametrize(
+    "caso",
+    CASOS,
+    ids=[caso["id"] for caso in CASOS],
+)
+def test_tabla_de_casos(monkeypatch, caso):
+    """Comprueba cada caso y si corresponde ejecutar la lógica RAG."""
+
+    # Sustituimos la lógica real para evitar recursos externos.
+    # El Mock también permite contar cuántas veces fue llamada.
+    responder_simulado = Mock(side_effect=respuesta_simulada)
+    monkeypatch.setattr(logica, "responder", responder_simulado)
+
+    with TestClient(app, raise_server_exceptions=False) as cliente:
+        correcto, estado, cuerpo = ejecutar_caso(cliente, caso)
+
+    assert correcto, (
+        f"{caso['id']}: se esperaba HTTP {caso['estado']} "
+        f"con {caso['contiene']!r}; "
+        f"se obtuvo HTTP {estado}: {cuerpo[:200]}"
+    )
+
+    # Solo una consulta válida debe ejecutar la lógica.
+    # Salud, rutas incorrectas y entradas inválidas no deben hacerlo.
+    requiere_logica = (
+        caso["metodo"] == "POST"
+        and caso["ruta"] == "/consultas"
+        and caso["estado"] == 200
+    )
+
+    if requiere_logica:
+        responder_simulado.assert_called_once_with(
+            caso["json"]["pregunta"]
+        )
+    else:
+        responder_simulado.assert_not_called()
+
+
+def test_error_interno_no_expone_detalles(monkeypatch):
+    """Comprueba que un fallo interno devuelve un mensaje seguro."""
+
+    detalle_interno = "DETALLE_INTERNO_SIMULADO_NO_PUBLICAR"
+
+    # Provocamos un fallo después de aceptar una pregunta válida.
+    responder_simulado = Mock(
+        side_effect=RuntimeError(detalle_interno)
+    )
+    monkeypatch.setattr(logica, "responder", responder_simulado)
+
+    with TestClient(app, raise_server_exceptions=False) as cliente:
+        respuesta = cliente.post(
+            "/consultas",
+            json={"pregunta": "¿Qué servicios ofrece el profesional?"},
+        )
+
+    assert respuesta.status_code == 500
+    assert respuesta.json() == {
+        "codigo": 500,
+        "mensaje": "No se pudo completar la operación.",
+    }
+    assert detalle_interno not in respuesta.text
+    responder_simulado.assert_called_once()
