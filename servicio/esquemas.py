@@ -1,29 +1,79 @@
-"""Define los datos de entrada y salida de la API del asistente."""
-
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class Consulta(BaseModel):
-    """Representa la pregunta que una aplicación envía al asistente."""
+    """Define qué preguntas puede recibir la API."""
 
-    # FastAPI utilizará este campo para leer el cuerpo JSON.
-    # La descripción y el ejemplo aparecerán automáticamente en /docs.
+    # Elimina los espacios del principio y del final antes de
+    # comprobar la longitud. Así, "   " no cuenta como pregunta.
+    model_config = ConfigDict(str_strip_whitespace=True)
+
     pregunta: str = Field(
-        description="Pregunta del usuario sobre los servicios o políticas del profesional.",
-        examples=["¿Cuánto cuesta la sesión familiar y cuánto dura?"],
+        # Estas restricciones se comprueban antes de ejecutar
+        # el endpoint: una entrada inválida produce HTTP 422.
+        min_length=3,
+        max_length=500,
+        description=(
+            "Pregunta sobre los servicios o políticas del profesional. "
+            "Debe contener entre 3 y 500 caracteres."
+        ),
+        examples=[
+            "¿Cuánto cuesta la sesión familiar y cuánto dura?"
+        ],
     )
 
 
 class Respuesta(BaseModel):
-    """Representa la respuesta documental que devolverá la API."""
+    """Define la estructura de una respuesta correcta del asistente."""
 
-    # Conservamos el texto generado, incluidos sus números de cita.
     respuesta: str = Field(
-        description="Respuesta del asistente, con citas cuando existe información.",
+        description=(
+            "Respuesta del asistente, con citas cuando existe "
+            "información que la respalda."
+        ),
     )
 
-    # Aquí devolveremos las rutas de los documentos citados.
-    # Si el asistente se abstiene por falta de información, será [].
+    # Si los documentos no permiten responder, el asistente se
+    # abstiene y devuelve esta lista vacía.
     fuentes: list[str] = Field(
-        description="Documentos citados que respaldan la respuesta.",
+        description=(
+            "Documentos citados que respaldan la respuesta. "
+            "Lista vacía cuando no hay información suficiente."
+        ),
+    )
+
+class ErrorRespuesta(BaseModel):
+    """Describe el formato común de los errores HTTP."""
+
+    codigo: int = Field(
+        description="Código HTTP del error.",
+        examples=[404],
+    )
+
+    mensaje: str = Field(
+        description="Explicación del error para quien consume la API.",
+        examples=["No se encontró el recurso solicitado."],
+    )
+
+
+class CampoInvalido(BaseModel):
+    """Identifica un campo que incumple una regla de validación."""
+
+    campo: str = Field(
+        description="Ubicación del campo que presenta el problema.",
+        examples=["body.pregunta"],
+    )
+
+    mensaje: str = Field(
+        description="Descripción de la regla incumplida.",
+    )
+
+
+class ErrorValidacion(ErrorRespuesta):
+    """Amplía el error común con los campos que deben corregirse."""
+
+    # Hereda codigo y mensaje de ErrorRespuesta y añade
+    # el detalle que devuelve nuestro manejador de validación.
+    campos: list[CampoInvalido] = Field(
+        description="Lista de campos que no superaron la validación.",
     )

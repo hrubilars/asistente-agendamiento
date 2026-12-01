@@ -5,6 +5,15 @@ from fastapi import FastAPI
 from servicio import logica
 from servicio.esquemas import Consulta, Respuesta
 
+from servicio.errores import registrar
+
+from servicio.esquemas import (
+    Consulta,
+    ErrorRespuesta,
+    ErrorValidacion,
+    Respuesta,
+)
+
 
 # Crear la aplicación no inicializa el índice ni el modelo.
 # FastAPI genera la documentación a partir de estas definiciones.
@@ -16,8 +25,22 @@ app = FastAPI(
         "utilizando documentos y fuentes citadas. "
         "Esta versión no consulta disponibilidad ni gestiona reservas."
     ),
+        # Estos errores pueden producirse al llamar rutas inexistentes
+    # o utilizar un método que la ruta no admite.
+    responses={
+        404: {
+            "model": ErrorRespuesta,
+            "description": "No se encontró el recurso solicitado.",
+        },
+        405: {
+            "model": ErrorRespuesta,
+            "description": "El método HTTP no está permitido.",
+        },
+    },
 )
 
+# Aplicar el mismo formato de error a todas las rutas.
+registrar(app)
 
 @app.get(
     "/salud",
@@ -35,8 +58,21 @@ def salud():
     "/consultas",
     response_model=Respuesta,
     tags=["consultas"],
-    summary="Consultar los documentos del profesional",
+    summary="Consultar información del profesional",
+    responses={
+        # Sustituye en la documentación el error 422 predeterminado
+        # por el formato que realmente devuelve nuestro servicio.
+        422: {
+            "model": ErrorValidacion,
+            "description": "La pregunta incumple las reglas de entrada.",
+        },
+        500: {
+            "model": ErrorRespuesta,
+            "description": "No se pudo completar la operación.",
+        },
+    },
 )
+
 def consultar(consulta: Consulta):
     """Devuelve una respuesta documental y las fuentes que cita."""
     # FastAPI convierte el JSON recibido en una instancia de Consulta.
