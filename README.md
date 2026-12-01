@@ -130,8 +130,8 @@ El endpoint /consultas ejecuta consultas directas al RAG.
 Todavía no incorpora la memoria del agente documental.
 
 La API no consulta disponibilidad ni registra o confirma reservas.
-La validación ampliada de entradas y el formato uniforme de errores
-se incorporarán en el Bloque 36.
+La API incorpora validación de entradas y errores uniformes.
+Su verificación está documentada en la sección del Bloque 36.
 
 ## Ejecutar el RAG — Gate 2
 
@@ -806,3 +806,66 @@ La revisión fue realizada con apoyo de IA y validada por el autor.
 
 `revision_manual.py` registra las valoraciones acordadas y no
 realiza llamadas a la API ni sustituye la lectura de los casos.
+
+## Validación y pruebas HTTP — Bloque 36
+
+La API valida las preguntas antes de ejecutar el RAG:
+
+- Elimina espacios al principio y al final.
+- Exige entre 3 y 500 caracteres.
+- Rechaza campos faltantes, tipos incorrectos y JSON malformado.
+- Devuelve errores uniformes con `codigo` y `mensaje`.
+- Los errores de validación incluyen los campos afectados.
+- Los errores internos devuelven un mensaje genérico.
+- Los contratos de error están documentados en `/docs`.
+
+### Pruebas automatizadas
+
+Desde la raíz del proyecto:
+
+```bash
+python -m pytest tests/test_api.py -v
+
+## Validación y pruebas HTTP — Bloque 36
+
+Las preguntas se limpian de espacios al principio y al final y deben
+tener entre 3 y 500 caracteres. Las entradas inválidas se rechazan
+antes de ejecutar el RAG.
+
+Los errores tienen un formato común con `codigo` y `mensaje`.
+Los errores 422 incluyen los campos afectados y los errores 500
+no exponen detalles internos. Los contratos están documentados
+en `/docs`.
+
+### Pruebas internas
+
+```bash
+python -m pytest tests/test_api.py -v
+```
+
+Resultado verificado: 19 pruebas aprobadas sin llamadas a Gemini.
+
+### Pruebas HTTP reales
+
+Con el servidor en ejecución y el entorno virtual activo:
+
+```bash
+python cliente_externo.py
+python registrar_pruebas.py
+```
+
+La tabla compartida contiene tres casos válidos y diez inválidos.
+Las consultas válidas de información utilizan el RAG real.
+
+Resultado: 13 de 13 casos cumplidos.
+
+[Registro de pruebas HTTP](docs/registro_pruebas.md).
+
+### Detección de un fallo deliberado
+
+Se desactivó temporalmente `registrar(app)`. El caso I-09 detectó
+el formato incorrecto tanto desde pytest como desde HTTP real:
+el estado seguía siendo 405, pero faltaba el campo `codigo`.
+
+Después se restauraron los manejadores, volvieron a pasar las
+19 pruebas y se generó el reporte final con todos los casos en PASA.
