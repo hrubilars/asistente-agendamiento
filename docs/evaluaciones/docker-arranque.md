@@ -37,11 +37,40 @@ no la disponibilidad de Gemini ni el funcionamiento completo del RAG.
 La comprobación de archivos sensibles se limitó a `.env` y `.git`
 en `/app`; no sustituye una búsqueda completa de secretos.
 
-Quedan pendientes los verificadores de la actividad, la configuración
-externa y las pruebas documentales del contenedor.
+Se incorporaron los verificadores del Dockerfile y de la imagen.
+Quedan pendientes la configuración externa, las dos consultas
+documentales y las demás comprobaciones necesarias para cerrar
+la práctica completa.
 
 ## Dependencias
 
 `requirements.txt` contiene las dependencias de ejecución.
 `requirements-dev.txt` incorpora las anteriores y agrega pytest
 y httpx2 para ejecutar las pruebas desde el entorno de desarrollo.
+
+## Verificación automatizada del Dockerfile
+
+Se ejecutó verificar_dockerfile.py con el Dockerfile del proyecto:
+siete de siete reglas cumplidas.
+
+Se creó una copia temporal con USER root para comprobar la detección
+de fallos. DF-4 falló y el script terminó con código 1.
+El Dockerfile original permaneció intacto.
+
+## Verificación automatizada de la imagen — modo parcial
+
+Se ejecutó:
+
+    python verificar_imagen.py asistente-agendamiento:0.1 --solo-http
+
+Resultado confirmado por el autor: seis de seis comprobaciones
+cumplidas en modo parcial.
+
+El script creó un contenedor temporal, comprobó la respuesta de
+salud, el usuario sin privilegios, la ausencia de .env y .git en
+/app, los once casos HTTP seleccionados y el estado healthy.
+Después realizó la limpieza del contenedor de prueba.
+
+Este resultado no acredita todavía las dos consultas documentales.
+La inspección de archivos tampoco sustituye una búsqueda completa
+de secretos.
