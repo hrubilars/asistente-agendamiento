@@ -809,25 +809,6 @@ realiza llamadas a la API ni sustituye la lectura de los casos.
 
 ## Validación y pruebas HTTP — Bloque 36
 
-La API valida las preguntas antes de ejecutar el RAG:
-
-- Elimina espacios al principio y al final.
-- Exige entre 3 y 500 caracteres.
-- Rechaza campos faltantes, tipos incorrectos y JSON malformado.
-- Devuelve errores uniformes con `codigo` y `mensaje`.
-- Los errores de validación incluyen los campos afectados.
-- Los errores internos devuelven un mensaje genérico.
-- Los contratos de error están documentados en `/docs`.
-
-### Pruebas automatizadas
-
-Desde la raíz del proyecto:
-
-```bash
-python -m pytest tests/test_api.py -v
-
-## Validación y pruebas HTTP — Bloque 36
-
 Las preguntas se limpian de espacios al principio y al final y deben
 tener entre 3 y 500 caracteres. Las entradas inválidas se rechazan
 antes de ejecutar el RAG.
@@ -869,3 +850,21 @@ el estado seguía siendo 405, pero faltaba el campo `codigo`.
 
 Después se restauraron los manejadores, volvieron a pasar las
 19 pruebas y se generó el reporte final con todos los casos en PASA.
+
+## Docker — verificación inicial
+
+Se construyó la imagen `asistente-agendamiento:0.1` y se verificó
+el arranque de la API con usuario sin privilegios y comprobación
+de salud.
+
+Pasaron once casos HTTP: salud y diez entradas inválidas.
+Las dos consultas documentales siguen pendientes de verificar
+con la configuración y el índice proporcionados al contenedor.
+
+[Evidencia de la verificación inicial](docs/evaluaciones/docker-arranque.md).
+
+Para preparar el entorno local de desarrollo y pruebas:
+
+```bash
+python -m pip install -r requirements-dev.txt
+```

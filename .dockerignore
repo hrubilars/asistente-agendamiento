@@ -1,0 +1,55 @@
+# Historial de Git: no forma parte de la aplicación en ejecución.
+.git
+.gitignore
+
+# Entornos virtuales locales.
+# Docker instalará las dependencias dentro de la imagen.
+venv/
+.venv/
+.venv-viejo/
+
+# Cachés y archivos generados por Python y pytest.
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Credenciales y configuración privada.
+# Estos archivos no deben incorporarse durante la construcción.
+.env
+.env.*
+credenciales.json
+**/credenciales.json
+
+# Datos persistentes y selección local del prompt.
+# Se gestionarán al ejecutar el contenedor.
+vectorstore/
+.local/
+
+# Registros de ejecución.
+logs/
+*.log
+
+# Pruebas y herramientas de verificación externas.
+tests/
+test_*.py
+**/test_*.py
+casos.py
+cliente_externo.py
+registrar_pruebas.py
+verificar_*.py
+buscar_secretos.py
+requirements-dev.txt
+
+# Evidencias y diagramas: conservamos corpus y prompts.
+docs/evaluaciones/
+docs/registro_pruebas.md
+docs/*.png
+docs/*.drawio
+
+# Archivos del editor y del sistema operativo.
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
