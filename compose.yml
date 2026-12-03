@@ -1,0 +1,67 @@
+# Identifica este conjunto de servicios, redes y volúmenes.
+name: asistente-agendamiento
+
+services:
+  api:
+    # Construye el backend utilizando el Dockerfile de la raíz.
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: asistente-agendamiento:0.2
+
+    # Las credenciales solo se entregan al backend al ejecutarlo.
+    # No se incorporan a la imagen ni al frontend.
+    env_file:
+      - .env
+
+    volumes:
+      # Reutilizamos el índice que ya construimos y verificamos.
+      - indice:/app/vectorstore
+
+      # Conservamos los registros y la configuración local
+      # aunque Compose reemplace el contenedor.
+      - registros:/app/logs
+      - configuracion:/app/.local
+
+    # Documenta el puerto interno.
+    # La API será accesible por Nginx dentro de la red de Compose.
+    expose:
+      - "8000"
+
+    # Reutiliza el HEALTHCHECK definido en el Dockerfile del backend.
+    restart: unless-stopped
+
+  frontend:
+    # Este contexto utiliza el Dockerfile y .dockerignore del frontend.
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+
+    image: asistente-frontend:0.1
+
+    ports:
+      # Puerto del Mac:puerto del contenedor.
+      # Lo publicamos únicamente en la interfaz local del Mac.
+      - "127.0.0.1:8088:8080"
+
+    depends_on:
+      api:
+        # Espera a que el HEALTHCHECK del backend sea satisfactorio.
+        condition: service_healthy
+
+        # Si reiniciamos la API mediante Compose, también se reinicia
+        # el frontend para restablecer su conexión con el backend.
+        restart: true
+
+    restart: unless-stopped
+
+volumes:
+  indice:
+    # Este volumen ya existe: Compose no crea un índice nuevo.
+    external: true
+    name: asistente-agendamiento-indice
+
+  # Compose crea estos dos volúmenes en el primer arranque.
+  registros:
+  configuracion:

@@ -53,3 +53,6 @@ docs/*.drawio
 .idea/
 .DS_Store
 Thumbs.db
+# El backend no necesita las dependencias ni la compilación del frontend.
+frontend/node_modules/
+frontend/dist/

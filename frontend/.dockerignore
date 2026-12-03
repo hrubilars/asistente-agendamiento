@@ -1,0 +1,16 @@
+# Docker instalará las dependencias dentro de la imagen.
+node_modules/
+
+# La compilación se realizará dentro de Docker.
+dist/
+
+# Configuraciones privadas: no forman parte del frontend.
+.env
+.env.*
+credenciales.json
+
+# Archivos locales que no necesita la aplicación.
+.git/
+.vscode/
+.DS_Store
+*.log
