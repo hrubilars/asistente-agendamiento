@@ -48,8 +48,26 @@ def preparar_fragmentos():
 
 def indexar():
     """Genera embeddings reales y guarda el índice en disco."""
+        # Docker crea la carpeta al montar el volumen.
+    # Una carpeta vacía todavía puede recibir su primer índice.
     if INDICE.exists():
-        raise ValueError("vectorstore/ ya existe. Usa el modo verificar.")
+        # La ruta debe ser una carpeta.
+        if not INDICE.is_dir():
+            raise ValueError("La ruta vectorstore existe y no es una carpeta.")
+
+        # Si ya hay una base de Chroma, conservamos el índice existente.
+        if (INDICE / "chroma.sqlite3").is_file():
+            raise ValueError(
+                "El índice ya existe. Usa verificar o actualizar."
+            )
+
+        # Si contiene otros archivos, nos detenemos para revisarlos
+        # antes de intentar crear un índice sobre ellos.
+        if any(INDICE.iterdir()):
+            raise ValueError(
+                "vectorstore contiene archivos, pero no un índice reconocido. "
+                "Revisa su contenido antes de continuar."
+            )
 
     fragmentos = preparar_fragmentos()
     load_dotenv(RAIZ / ".env")
