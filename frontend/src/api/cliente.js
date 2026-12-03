@@ -1,26 +1,85 @@
-// Todas las llamadas del frontend al backend pasarán por este módulo.
-// Durante el desarrollo, Vite reenvía /api hacia nuestra API de Docker.
+// Vite dirige las llamadas /api hacia nuestro backend.
+// Así evitamos escribir direcciones del servidor en cada componente.
 const BASE = '/api'
 
+// Esta comprobación solo verifica que el servidor HTTP responde.
+// No consulta documentos ni realiza llamadas a Gemini.
 export async function obtenerSalud() {
-  // Limitamos la espera para que la pantalla no quede comprobando
-  // indefinidamente cuando la API no responde.
   const respuesta = await fetch(`${BASE}/salud`, {
     signal: AbortSignal.timeout(5000),
   })
 
-  // fetch no lanza un error automáticamente ante un HTTP 404 o 500.
-  // Por eso comprobamos explícitamente el resultado HTTP.
   if (!respuesta.ok) {
     throw new Error(`La API respondió HTTP ${respuesta.status}.`)
   }
 
-  // Convertimos el cuerpo JSON en un objeto de JavaScript.
   const datos = await respuesta.json()
 
-  // Comprobamos el contrato que esperamos del endpoint de salud.
   if (datos.estado !== 'ok') {
     throw new Error('La API devolvió un estado de salud inesperado.')
+  }
+
+  return datos
+}
+
+// Envía una pregunta y devuelve la respuesta documental del backend.
+export async function consultarAsistente(pregunta) {
+  // Eliminamos espacios exteriores antes de validar y enviar.
+  const texto = pregunta.trim()
+
+  if (texto.length < 3 || texto.length > 500) {
+    throw new Error('Escribe una pregunta de entre 3 y 500 caracteres.')
+  }
+
+  let respuesta
+
+  try {
+    respuesta = await fetch(`${BASE}/consultas`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      // Convertimos el objeto de JavaScript en el JSON que espera FastAPI.
+      body: JSON.stringify({ pregunta: texto }),
+
+      // La búsqueda y la generación tardan más que comprobar /salud.
+      // Este límite detiene la espera del navegador; no garantiza
+      // cancelar una generación que ya comenzó en el servidor.
+      signal: AbortSignal.timeout(120000),
+    })
+  } catch (error) {
+    if (error.name === 'TimeoutError') {
+      throw new Error(
+        'La consulta superó el tiempo de espera. Intenta más tarde.',
+      )
+    }
+
+    throw new Error(
+      'No se pudo conectar con el servicio. Revisa que la API esté encendida.',
+    )
+  }
+
+  // Un proxy o servidor puede devolver un error que no sea JSON.
+  // En ese caso mostramos un mensaje controlado.
+  const datos = await respuesta.json().catch(() => null)
+
+  if (!respuesta.ok) {
+    const mensaje =
+      typeof datos?.mensaje === 'string'
+        ? datos.mensaje
+        : 'No se pudo completar la consulta.'
+
+    throw new Error(`${mensaje} (HTTP ${respuesta.status})`)
+  }
+
+  // Comprobamos el contrato antes de mostrar información.
+  if (
+    typeof datos?.respuesta !== 'string' ||
+    !datos.respuesta.trim() ||
+    !Array.isArray(datos.fuentes) ||
+    !datos.fuentes.every((fuente) => typeof fuente === 'string')
+  ) {
+    throw new Error('El servicio devolvió una respuesta con formato inesperado.')
   }
 
   return datos

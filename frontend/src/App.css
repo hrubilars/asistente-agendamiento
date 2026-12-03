@@ -55,3 +55,64 @@ h1 {
   color: #526076;
   font-size: 0.9rem;
 }
+
+/* Separamos los controles y mantenemos un orden de lectura claro. */
+.formulario {
+  display: grid;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.formulario label {
+  font-weight: 650;
+}
+
+/* El usuario puede ampliar el campo verticalmente. */
+.formulario textarea {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #a8b5c8;
+  border-radius: 10px;
+  resize: vertical;
+}
+
+/* El foco visible facilita utilizar el formulario con teclado. */
+.formulario textarea:focus-visible,
+.formulario button:focus-visible {
+  outline: 3px solid #8da8ff;
+  outline-offset: 3px;
+}
+
+.formulario button {
+  justify-self: start;
+  padding: 12px 24px;
+  border: 0;
+  border-radius: 10px;
+  background: #344dc4;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.formulario button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Distinguimos la respuesta del formulario sin cambiar de pantalla. */
+.resultado {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #dce3ed;
+}
+
+.texto-respuesta {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.fuentes {
+  padding-left: 22px;
+  color: #526076;
+  overflow-wrap: anywhere;
+}
