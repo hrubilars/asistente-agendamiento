@@ -13,6 +13,165 @@ y condiciones utilizados son datos de ejemplo.
 La aplicación no consulta disponibilidad real ni registra, envía,
 modifica, cancela o confirma reservas.
 
+## Aplicación con Docker Compose — Core 38
+
+### 1. Requisitos
+
+- Git.
+- Docker con Docker Compose.
+- Conexión a internet.
+- Una clave de Gemini con acceso y cuota para los modelos utilizados.
+- Puerto local 8088 disponible.
+
+Para esta modalidad no es necesario instalar Python ni Node en el equipo:
+las dependencias se instalan al construir las imágenes.
+
+La fotografía es el caso de demostración de una aplicación orientada
+a profesionales independientes.
+
+### 2. Configuración
+
+Clonar el repositorio y entrar en su carpeta:
+
+```bash
+git clone https://github.com/hrubilars/asistente-agendamiento.git
+cd asistente-agendamiento
+```
+
+Crear la configuración local, solo si todavía no existe:
+
+```bash
+cp .env.example .env
+```
+
+Editar `.env` y completar `GEMINI_API_KEY` con una clave válida.
+No publicar este archivo ni incluirlo en capturas.
+
+Solo el servicio `api` recibe esta configuración. El frontend no recibe
+la clave de Gemini.
+
+Validar Compose sin imprimir la configuración:
+
+```bash
+docker compose config --quiet
+```
+
+### 3. Construcción y preparación del índice
+
+Construir las imágenes:
+
+```bash
+docker compose build
+```
+
+Crear el volumen externo del índice:
+
+```bash
+docker volume create asistente-agendamiento-indice
+```
+
+Este comando crea el volumen si no existe y conserva el existente.
+
+Solo en la primera instalación, cuando el volumen todavía no contiene
+un índice, ejecutar:
+
+```bash
+docker compose run --rm --no-deps api python indexar_corpus.py indexar
+```
+
+La indexación realiza llamadas al proveedor para generar embeddings.
+
+Con los servicios detenidos, comprobar el índice mediante un contenedor
+temporal:
+
+```bash
+docker compose run --rm --no-deps api python indexar_corpus.py verificar
+```
+
+La verificación reabre el índice y comprueba su correspondencia con el
+corpus sin recalcular embeddings. Si ya existe un índice válido,
+utilizar esta verificación y omitir la indexación inicial.
+
+### 4. Arranque y uso
+
+Iniciar ambos servicios y esperar sus comprobaciones de salud:
+
+```bash
+docker compose up -d --wait --wait-timeout 180
+```
+
+Comprobar su estado:
+
+```bash
+docker compose ps
+```
+
+Abrir la interfaz:
+
+http://localhost:8088
+
+Consultas de comprobación:
+
+- ¿Cuánto cuesta la sesión familiar y cuánto dura?
+- ¿Cuál es la dirección exacta del estudio?
+
+La primera debe responder con precio, duración y fuente citada.
+La segunda debe indicar que no hay información suficiente.
+
+Las consultas documentales utilizan Gemini y pueden consumir cuota.
+
+### 5. Servicios, persistencia y diagnóstico
+
+| Elemento | Función |
+|---|---|
+| `frontend` | Nginx entrega la interfaz React y dirige `/api/` hacia FastAPI. |
+| `api` | FastAPI valida la pregunta y ejecuta el RAG. |
+| Volumen `indice` | Conserva el índice de Chroma. |
+| Volumen `registros` | Conserva los logs del RAG. |
+| Volumen `configuracion` | Conserva la configuración local escrita por la aplicación. |
+
+El navegador accede al puerto 8088. La API utiliza el puerto 8000
+dentro de la red de Compose y no publica un puerto propio en el equipo.
+
+El frontend espera a que la API supere su HEALTHCHECK antes de arrancar.
+La salud de la API comprueba el servidor HTTP; no garantiza que
+Gemini y el índice estén disponibles.
+
+Consultar los registros:
+
+```bash
+docker compose logs --tail 60 api frontend
+```
+
+Detener y retirar los contenedores y la red de Compose:
+
+```bash
+docker compose down
+```
+
+Este comando conserva los volúmenes. Evitar `docker compose down -v`
+si se desea conservar los registros y la configuración administrados
+por Compose.
+
+Los volúmenes de registros y configuración no importan automáticamente
+los archivos equivalentes del equipo anfitrión.
+
+### 6. Verificación y límites
+
+Se comprobó el arranque de ambos servicios en estado `healthy`.
+La imagen del backend utiliza un usuario sin privilegios y el
+frontend se ejecuta con el usuario `nginx`.
+
+La interfaz permite enviar consultas y mostrar respuestas y documentos
+citados. Las preguntas se procesan de forma independiente: esta entrada
+HTTP todavía no utiliza la memoria del agente documental.
+
+La aplicación no consulta disponibilidad ni registra, envía, modifica,
+cancela o confirma reservas.
+
+La captura de `docker compose ps` acredita el estado de los contenedores.
+Las consultas documentales se comprueban por separado desde la interfaz.
+
 ## API HTTP — Bloque 35
 
 El asistente permite realizar consultas documentales mediante FastAPI.
@@ -164,8 +323,9 @@ en vectorstore/. Requiere conexión, clave válida y cuota disponible.
 Se utiliza el modelo de embeddings models/gemini-embedding-001.
 La colección de Chroma se llama fotografia.
 
-Si vectorstore/ ya existe, el comando se detiene para evitar
-reconstruir el índice accidentalmente.
+La indexación inicial acepta una carpeta vacía. Si encuentra un índice
+existente o archivos no reconocidos, se detiene para evitar
+sobrescribirlos accidentalmente.
 
 ### 2. Verificar la persistencia
 
@@ -680,7 +840,8 @@ del alcance implementado. Su incorporación se definirá en el diseño
 funcional del producto final.
 
 FastAPI ya expone las consultas documentales mediante HTTP.
-Docker corresponde a la siguiente etapa del curso.
+La API y la interfaz React también pueden ejecutarse mediante
+Docker Compose, siguiendo la sección de arranque de este README.
 
 ## Cliente modular — Bloques 12 y 13
 
