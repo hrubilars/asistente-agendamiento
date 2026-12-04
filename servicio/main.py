@@ -51,7 +51,12 @@ def salud():
     """Comprueba que la API responde, sin consultar Chroma ni Gemini."""
     # Esta respuesta confirma el funcionamiento del servidor HTTP.
     # No garantiza que la clave, el índice o el proveedor estén disponibles.
-    return {"estado": "ok"}
+    # Informa el modo configurado sin inicializar el índice o el modelo.
+    # "ok" sigue comprobando únicamente que el servidor HTTP responde.
+    return {
+        "estado": "ok",
+        "modo_rag": logica.modo_rag(),
+    }
 
 
 @app.post(

@@ -1,0 +1,88 @@
+"""Pruebas de selección del modo, sin recursos externos."""
+
+from unittest.mock import Mock
+
+import pytest
+from fastapi.testclient import TestClient
+
+from servicio import logica
+from servicio.main import app
+from servicio.simulacion import AlmacenSimulado, ModeloSimulado
+
+
+@pytest.fixture
+def recursos_limpios(monkeypatch):
+    """Aísla la caché y evita escribir logs durante estas pruebas."""
+    monkeypatch.setattr(logica, "_recursos", None)
+    monkeypatch.setattr(logica, "_modo_recursos", None)
+    monkeypatch.setattr(logica, "configurar_logger", Mock())
+
+
+def test_modo_predeterminado_es_real(monkeypatch):
+    monkeypatch.delenv("RAG_MODO", raising=False)
+
+    assert logica.modo_rag() == "real"
+
+
+def test_rechaza_modo_desconocido(monkeypatch):
+    monkeypatch.setenv("RAG_MODO", "modo-inexistente")
+
+    with pytest.raises(RuntimeError, match="RAG_MODO"):
+        logica.modo_rag()
+
+
+def test_simulacion_no_prepara_recursos_reales(
+    monkeypatch,
+    recursos_limpios,
+):
+    monkeypatch.setenv("RAG_MODO", "simulado")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    # Cualquier intento de preparar recursos reales hará fallar la prueba.
+    prohibido = Mock(
+        side_effect=AssertionError("No deben prepararse recursos reales.")
+    )
+    monkeypatch.setattr(logica, "load_dotenv", prohibido)
+    monkeypatch.setattr(logica, "abrir_indice", prohibido)
+    monkeypatch.setattr(logica, "ChatGoogleGenerativeAI", prohibido)
+
+    almacen, modelo = logica.obtener_recursos()
+
+    assert isinstance(almacen, AlmacenSimulado)
+    assert isinstance(modelo, ModeloSimulado)
+    prohibido.assert_not_called()
+
+
+def test_modo_real_sin_clave_falla_sin_activar_simulacion(
+    monkeypatch,
+    recursos_limpios,
+):
+    monkeypatch.setenv("RAG_MODO", "real")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+    # Evitamos que un archivo .env local aporte una clave durante la prueba.
+    monkeypatch.setattr(logica, "load_dotenv", Mock())
+
+    with pytest.raises(RuntimeError, match="GEMINI_API_KEY"):
+        logica.obtener_recursos()
+
+    assert logica._recursos is None
+
+
+def test_salud_informa_simulacion_sin_inicializar_recursos(monkeypatch):
+    monkeypatch.setenv("RAG_MODO", "simulado")
+
+    preparar = Mock(
+        side_effect=AssertionError("Salud no debe preparar recursos.")
+    )
+    monkeypatch.setattr(logica, "obtener_recursos", preparar)
+
+    with TestClient(app) as cliente:
+        respuesta = cliente.get("/salud")
+
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {
+        "estado": "ok",
+        "modo_rag": "simulado",
+    }
+    preparar.assert_not_called()

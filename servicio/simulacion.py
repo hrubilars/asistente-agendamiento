@@ -1,0 +1,136 @@
+"""Componentes deterministas para pruebas de integración.
+
+No utilizan Chroma, embeddings ni Gemini.
+Sus datos son ejemplos exclusivos para el modo de prueba.
+"""
+
+import unicodedata
+
+from langchain_core.documents import Document
+from langchain_core.messages import AIMessage
+
+from responder_corpus import SIN_INFORMACION
+
+
+def normalizar(texto):
+    """Permite reconocer palabras con independencia de tildes y mayúsculas."""
+    descompuesto = unicodedata.normalize("NFD", texto.casefold())
+
+    return "".join(
+        caracter
+        for caracter in descompuesto
+        if unicodedata.category(caracter) != "Mn"
+    )
+
+
+# Son datos controlados para probar la integración.
+# No sustituyen al corpus documental del modo real.
+EJEMPLOS = [
+    {
+        "id": "simulado-familiar",
+        "palabras": ("familia", "familiar"),
+        "texto": "La sesión familiar cuesta $55.000 CLP y dura 60 minutos.",
+        "fuente": "docs/corpus/sesion-familiar.md",
+    },
+    {
+        "id": "simulado-retrato",
+        "palabras": ("retrato",),
+        "texto": "El retrato profesional cuesta $35.000 CLP y dura 45 minutos.",
+        "fuente": "docs/corpus/retrato-profesional.md",
+    },
+    {
+        "id": "simulado-cancelacion",
+        "palabras": ("cancelar", "cancelacion", "cancelaciones"),
+        "texto": (
+            "Las cancelaciones requieren al menos 24 horas de anticipación "
+            "y contacto directo con el profesional."
+        ),
+        "fuente": "docs/corpus/cancelaciones.md",
+    },
+    {
+        "id": "simulado-pago",
+        "palabras": ("pago", "pagar"),
+        "texto": "El pago se coordina directamente con el profesional.",
+        "fuente": "docs/corpus/pagos.md",
+    },
+    {
+        "id": "simulado-agendamiento",
+        "palabras": ("reservar", "reserva", "agendar", "disponibilidad"),
+        "texto": (
+            "El asistente no consulta disponibilidad ni confirma reservas. "
+            "Se requiere contacto directo y confirmación del profesional."
+        ),
+        "fuente": "docs/corpus/agendamiento.md",
+    },
+]
+
+
+class AlmacenSimulado:
+    """Ofrece el método que utiliza nuestro recuperador real."""
+
+    def similarity_search(self, pregunta, k=2):
+        consulta = normalizar(pregunta)
+        documentos = []
+
+        # Reconocemos consultas generales sobre el catálogo.
+        # Es una regla del simulador, no una búsqueda semántica.
+        consulta_general = any(
+            expresion in consulta
+            for expresion in (
+                "que servicios",
+                "cuales son los servicios",
+                "catalogo",
+            )
+        )
+
+        for ejemplo in EJEMPLOS:
+            # En una consulta general seleccionamos los servicios,
+            # sin incorporar automáticamente políticas.
+            es_servicio = ejemplo["id"] in {
+                "simulado-familiar",
+                "simulado-retrato",
+            }
+
+            coincide = any(
+                palabra in consulta
+                for palabra in ejemplo["palabras"]
+            )
+
+            if (consulta_general and es_servicio) or (
+                not consulta_general and coincide
+            ):
+                documentos.append(
+                    Document(
+                        id=ejemplo["id"],
+                        page_content=ejemplo["texto"],
+                        metadata={
+                            "fuente": ejemplo["fuente"],
+                            "simulado": True,
+                        },
+                    )
+                )
+
+        # También las consultas generales respetan el límite solicitado.
+        return documentos[:k]
+
+
+class ModeloSimulado:
+    """Devuelve el contexto numerado como un mensaje de chat."""
+
+    def invoke(self, prompt):
+        # El flujo real entrega un ChatPromptValue.
+        # Leemos únicamente el mensaje del usuario, no las instrucciones.
+        mensajes = prompt.to_messages()
+        contenido = mensajes[-1].content
+        separador = "\n\nFragmentos recuperados:\n"
+
+        if not isinstance(contenido, str) or separador not in contenido:
+            raise ValueError("El prompt no tiene el formato esperado.")
+
+        contexto = contenido.split(separador, 1)[1].strip()
+
+        # No inventamos datos, tokens ni costos del proveedor.
+        # AIMessage conserva el contrato que espera registro_rag.py.
+        return AIMessage(
+            content=contexto if contexto else SIN_INFORMACION,
+        )

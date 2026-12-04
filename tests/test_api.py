@@ -34,10 +34,16 @@ def test_salud_responde_sin_consultar_rag(cliente, monkeypatch):
     responder = Mock()
     monkeypatch.setattr(logica, "responder", responder)
 
+    # Fijamos el modo para que la prueba no dependa del entorno del equipo.
+    monkeypatch.setenv("RAG_MODO", "real")
+
     respuesta = cliente.get("/salud")
 
     assert respuesta.status_code == 200
-    assert respuesta.json() == {"estado": "ok"}
+    assert respuesta.json() == {
+        "estado": "ok",
+        "modo_rag": "real",
+    }
     responder.assert_not_called()
 
 

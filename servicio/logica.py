@@ -1,4 +1,4 @@
-"""Conecta el servicio HTTP con el RAG existente del proyecto."""
+"""Conecta la API con el RAG real o con componentes de prueba."""
 
 import os
 from threading import Lock
@@ -14,80 +14,95 @@ from registro_rag import registrar_consulta
 from seguridad_rag import validar_pregunta_segura
 
 
-# Los recursos se conservan durante la ejecución del servidor.
-# Importar este archivo no abre Chroma ni construye el cliente de Gemini.
+# Estos recursos se preparan una sola vez por proceso.
 _recursos = None
-
-# Evita inicializaciones simultáneas si llegan dos primeras consultas
-# al mismo tiempo. No bloquea las consultas posteriores al RAG.
+_modo_recursos = None
 _bloqueo_inicializacion = Lock()
 
 
+def modo_rag():
+    """Lee una configuración explícita; nunca elige un respaldo por error."""
+    modo = os.getenv("RAG_MODO", "real").strip().lower()
+
+    if modo not in {"real", "simulado"}:
+        raise RuntimeError("RAG_MODO debe ser real o simulado.")
+
+    return modo
+
+
 def obtener_recursos():
-    """Prepara el índice y el modelo una vez por proceso del servidor."""
-    global _recursos
+    """Prepara los componentes correspondientes al modo seleccionado."""
+    global _recursos, _modo_recursos
+
+    modo = modo_rag()
 
     with _bloqueo_inicializacion:
-        # Si ya se prepararon, reutilizamos los mismos objetos.
         if _recursos is not None:
+            # Evita mezclar recursos si alguien cambia el modo
+            # dentro de un proceso que ya estaba funcionando.
+            if _modo_recursos != modo:
+                raise RuntimeError(
+                    "Reinicia el servicio para cambiar el modo del RAG."
+                )
             return _recursos
 
-        # Buscar .env desde la raíz evita depender de la carpeta
-        # desde la que se inició el servidor.
-        load_dotenv(RAIZ / ".env")
-        clave = os.getenv("GEMINI_API_KEY")
+        if modo == "simulado":
+            # Estos componentes no abren Chroma ni llaman a Gemini.
+            from servicio.simulacion import AlmacenSimulado, ModeloSimulado
 
-        if not clave:
-            raise RuntimeError("Falta configurar GEMINI_API_KEY.")
+            almacen = AlmacenSimulado()
+            modelo = ModeloSimulado()
 
-        # El servicio abre el índice existente; no vuelve a indexar.
-        if not (INDICE / "chroma.sqlite3").is_file():
-            raise RuntimeError(
-                "No se encontró el índice. Ejecuta primero "
-                "'python indexar_corpus.py indexar'."
+        else:
+            # El modo real conserva los requisitos anteriores.
+            # Si falta algo, falla: no cambia silenciosamente a simulación.
+            load_dotenv(RAIZ / ".env")
+            clave = os.getenv("GEMINI_API_KEY")
+
+            if not clave:
+                raise RuntimeError("Falta configurar GEMINI_API_KEY.")
+
+            if not (INDICE / "chroma.sqlite3").is_file():
+                raise RuntimeError(
+                    "No se encontró el índice. Ejecuta primero "
+                    "'python indexar_corpus.py indexar'."
+                )
+
+            almacen = abrir_indice(clave)
+            modelo = ChatGoogleGenerativeAI(
+                model=MODELO,
+                api_key=clave,
+                vertexai=False,
+                timeout=90,
+                max_retries=0,
             )
 
-        almacen = abrir_indice(clave)
-
-        modelo = ChatGoogleGenerativeAI(
-            model=MODELO,
-            api_key=clave,
-            vertexai=False,
-            timeout=90,
-            max_retries=0,
-        )
-
-        # Mantener los logs operativos en la carpeta excluida de Git.
+        # Ambos modos recorren el logging real.
         configurar_logger(archivo=RAIZ / "logs" / "rag.jsonl")
 
-        # Guardar solo después de completar la preparación.
-        # Si algo falla antes, una próxima consulta podrá intentarlo.
+        # Solo conservamos los recursos si toda la preparación terminó.
         _recursos = (almacen, modelo)
+        _modo_recursos = modo
         return _recursos
 
 
 def responder(pregunta):
-    """Devuelve el texto y las fuentes citadas por el RAG."""
-    # Rechazar entradas inválidas antes de preparar recursos.
+    """Ejecuta el mismo flujo RAG con los recursos seleccionados."""
     pregunta = validar_pregunta_segura(pregunta)
-
     almacen, modelo = obtener_recursos()
 
-    # Reutilizar el flujo que ya registra tiempos, tokens, costo
-    # y eventos relacionados mediante un mismo trace_id.
+    # No atribuimos las respuestas simuladas al modelo de Gemini.
+    nombre_modelo = MODELO if modo_rag() == "real" else "simulado"
+
     resultado = registrar_consulta(
         almacen,
         modelo,
         pregunta,
         k=2,
-        nombre_modelo=MODELO,
+        nombre_modelo=nombre_modelo,
     )
 
-    # El RAG devuelve un diccionario de número de cita -> documento.
-    # La API necesita una lista de documentos; eliminamos duplicados
-    # conservando el orden. El texto mantiene sus citas originales.
+    # Conservamos el contrato HTTP: texto y lista de fuentes sin repetir.
     fuentes = list(dict.fromkeys(resultado["fuentes_citadas"].values()))
 
-    # No guardamos preguntas ni respuestas en archivos de evaluación
-    # automáticamente: esta es la ejecución del servicio.
     return resultado["respuesta"], fuentes
