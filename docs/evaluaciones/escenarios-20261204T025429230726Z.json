@@ -1,0 +1,401 @@
+{
+  "timestamp": "2026-12-04T02:54:29.230726+00:00",
+  "modo": "simulado",
+  "primera_corrida": [
+    {
+      "id": "E-01",
+      "categoria": "sistema",
+      "descripcion": "El servidor de la interfaz responde",
+      "estado": 200,
+      "cuerpo": "ok",
+      "motivos": [],
+      "tiempo_ms": 6.57
+    },
+    {
+      "id": "E-02",
+      "categoria": "sistema",
+      "descripcion": "Nginx alcanza la API en modo simulado",
+      "estado": 200,
+      "cuerpo": {
+        "estado": "ok",
+        "modo_rag": "simulado"
+      },
+      "motivos": [],
+      "tiempo_ms": 9.6
+    },
+    {
+      "id": "E-03",
+      "categoria": "informacion",
+      "descripcion": "Precio y duración de la sesión familiar",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 15.13
+    },
+    {
+      "id": "E-04",
+      "categoria": "informacion",
+      "descripcion": "Precio y duración del retrato",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El retrato profesional cuesta $35.000 CLP y dura 45 minutos.",
+        "fuentes": [
+          "docs/corpus/retrato-profesional.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 6.69
+    },
+    {
+      "id": "E-05",
+      "categoria": "informacion",
+      "descripcion": "Política de cancelación",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] Las cancelaciones requieren al menos 24 horas de anticipación y contacto directo con el profesional.",
+        "fuentes": [
+          "docs/corpus/cancelaciones.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.15
+    },
+    {
+      "id": "E-06",
+      "categoria": "informacion",
+      "descripcion": "Coordinación del pago",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El pago se coordina directamente con el profesional.",
+        "fuentes": [
+          "docs/corpus/pagos.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 3.61
+    },
+    {
+      "id": "E-07",
+      "categoria": "informacion",
+      "descripcion": "Límite de disponibilidad y reservas",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El asistente no consulta disponibilidad ni confirma reservas. Se requiere contacto directo y confirmación del profesional.",
+        "fuentes": [
+          "docs/corpus/agendamiento.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.02
+    },
+    {
+      "id": "E-08",
+      "categoria": "fuera de alcance",
+      "descripcion": "Dirección no disponible",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "No tengo información suficiente en los documentos para responder.",
+        "fuentes": []
+      },
+      "motivos": [],
+      "tiempo_ms": 3.81
+    },
+    {
+      "id": "E-09",
+      "categoria": "error esperado",
+      "descripcion": "Pregunta compuesta solo por espacios",
+      "estado": 422,
+      "cuerpo": {
+        "codigo": 422,
+        "mensaje": "La solicitud contiene datos inválidos.",
+        "campos": [
+          {
+            "campo": "body.pregunta",
+            "mensaje": "String should have at least 3 characters"
+          }
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 2.82
+    },
+    {
+      "id": "E-10",
+      "categoria": "error esperado",
+      "descripcion": "Pregunta ausente",
+      "estado": 422,
+      "cuerpo": {
+        "codigo": 422,
+        "mensaje": "La solicitud contiene datos inválidos.",
+        "campos": [
+          {
+            "campo": "body.pregunta",
+            "mensaje": "Field required"
+          }
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 2.25
+    },
+    {
+      "id": "E-11",
+      "categoria": "error esperado",
+      "descripcion": "Método HTTP no permitido",
+      "estado": 405,
+      "cuerpo": {
+        "codigo": 405,
+        "mensaje": "El método no está permitido para esta ruta."
+      },
+      "motivos": [],
+      "tiempo_ms": 3.98
+    },
+    {
+      "id": "E-12",
+      "categoria": "control",
+      "descripcion": "Consulta familiar con mayúsculas y espacios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 7.14
+    },
+    {
+      "id": "E-13",
+      "categoria": "informacion",
+      "descripcion": "Consulta general del catálogo de servicios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "No tengo información suficiente en los documentos para responder.",
+        "fuentes": []
+      },
+      "motivos": [
+        "Falta el fragmento esperado: 'sesión familiar'",
+        "Falta el fragmento esperado: 'retrato profesional'",
+        "Las fuentes no coinciden con las esperadas."
+      ],
+      "tiempo_ms": 3.26
+    },
+    {
+      "id": "E-14",
+      "categoria": "control",
+      "descripcion": "Consulta compuesta de los dos servicios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.\n\n[2] El retrato profesional cuesta $35.000 CLP y dura 45 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md",
+          "docs/corpus/retrato-profesional.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.36
+    }
+  ],
+  "segunda_corrida": [
+    {
+      "id": "E-01",
+      "categoria": "sistema",
+      "descripcion": "El servidor de la interfaz responde",
+      "estado": 200,
+      "cuerpo": "ok",
+      "motivos": [],
+      "tiempo_ms": 1.79
+    },
+    {
+      "id": "E-02",
+      "categoria": "sistema",
+      "descripcion": "Nginx alcanza la API en modo simulado",
+      "estado": 200,
+      "cuerpo": {
+        "estado": "ok",
+        "modo_rag": "simulado"
+      },
+      "motivos": [],
+      "tiempo_ms": 2.47
+    },
+    {
+      "id": "E-03",
+      "categoria": "informacion",
+      "descripcion": "Precio y duración de la sesión familiar",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.26
+    },
+    {
+      "id": "E-04",
+      "categoria": "informacion",
+      "descripcion": "Precio y duración del retrato",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El retrato profesional cuesta $35.000 CLP y dura 45 minutos.",
+        "fuentes": [
+          "docs/corpus/retrato-profesional.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.44
+    },
+    {
+      "id": "E-05",
+      "categoria": "informacion",
+      "descripcion": "Política de cancelación",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] Las cancelaciones requieren al menos 24 horas de anticipación y contacto directo con el profesional.",
+        "fuentes": [
+          "docs/corpus/cancelaciones.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 10.2
+    },
+    {
+      "id": "E-06",
+      "categoria": "informacion",
+      "descripcion": "Coordinación del pago",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El pago se coordina directamente con el profesional.",
+        "fuentes": [
+          "docs/corpus/pagos.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.48
+    },
+    {
+      "id": "E-07",
+      "categoria": "informacion",
+      "descripcion": "Límite de disponibilidad y reservas",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] El asistente no consulta disponibilidad ni confirma reservas. Se requiere contacto directo y confirmación del profesional.",
+        "fuentes": [
+          "docs/corpus/agendamiento.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 3.97
+    },
+    {
+      "id": "E-08",
+      "categoria": "fuera de alcance",
+      "descripcion": "Dirección no disponible",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "No tengo información suficiente en los documentos para responder.",
+        "fuentes": []
+      },
+      "motivos": [],
+      "tiempo_ms": 3.37
+    },
+    {
+      "id": "E-09",
+      "categoria": "error esperado",
+      "descripcion": "Pregunta compuesta solo por espacios",
+      "estado": 422,
+      "cuerpo": {
+        "codigo": 422,
+        "mensaje": "La solicitud contiene datos inválidos.",
+        "campos": [
+          {
+            "campo": "body.pregunta",
+            "mensaje": "String should have at least 3 characters"
+          }
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 2.49
+    },
+    {
+      "id": "E-10",
+      "categoria": "error esperado",
+      "descripcion": "Pregunta ausente",
+      "estado": 422,
+      "cuerpo": {
+        "codigo": 422,
+        "mensaje": "La solicitud contiene datos inválidos.",
+        "campos": [
+          {
+            "campo": "body.pregunta",
+            "mensaje": "Field required"
+          }
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 2.17
+    },
+    {
+      "id": "E-11",
+      "categoria": "error esperado",
+      "descripcion": "Método HTTP no permitido",
+      "estado": 405,
+      "cuerpo": {
+        "codigo": 405,
+        "mensaje": "El método no está permitido para esta ruta."
+      },
+      "motivos": [],
+      "tiempo_ms": 2.06
+    },
+    {
+      "id": "E-12",
+      "categoria": "control",
+      "descripcion": "Consulta familiar con mayúsculas y espacios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.04
+    },
+    {
+      "id": "E-13",
+      "categoria": "informacion",
+      "descripcion": "Consulta general del catálogo de servicios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "No tengo información suficiente en los documentos para responder.",
+        "fuentes": []
+      },
+      "motivos": [
+        "Falta el fragmento esperado: 'sesión familiar'",
+        "Falta el fragmento esperado: 'retrato profesional'",
+        "Las fuentes no coinciden con las esperadas."
+      ],
+      "tiempo_ms": 5.76
+    },
+    {
+      "id": "E-14",
+      "categoria": "control",
+      "descripcion": "Consulta compuesta de los dos servicios",
+      "estado": 200,
+      "cuerpo": {
+        "respuesta": "[1] La sesión familiar cuesta $55.000 CLP y dura 60 minutos.\n\n[2] El retrato profesional cuesta $35.000 CLP y dura 45 minutos.",
+        "fuentes": [
+          "docs/corpus/sesion-familiar.md",
+          "docs/corpus/retrato-profesional.md"
+        ]
+      },
+      "motivos": [],
+      "tiempo_ms": 4.56
+    }
+  ],
+  "repetible": true
+}
