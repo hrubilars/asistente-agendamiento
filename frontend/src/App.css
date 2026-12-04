@@ -116,3 +116,9 @@ h1 {
   color: #526076;
   overflow-wrap: anywhere;
 }
+/* Diferencia visualmente una simulación de una consulta real. */
+.estado--simulado {
+  background: #fff4cc;
+  color: #704b00;
+  border: 1px solid #e7c765;
+}

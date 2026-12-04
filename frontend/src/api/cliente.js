@@ -18,7 +18,10 @@ export async function obtenerSalud() {
   if (datos.estado !== 'ok') {
     throw new Error('La API devolvió un estado de salud inesperado.')
   }
-
+    // No permitimos presentar un servicio cuyo modo desconocemos.
+  if (!['real', 'simulado'].includes(datos.modo_rag)) {
+    throw new Error('La API no informó un modo de ejecución válido.')
+  }
   return datos
 }
 

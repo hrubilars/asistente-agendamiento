@@ -11,6 +11,8 @@ const MENSAJES = {
 function App() {
   // Cada estado representa una parte de lo que vemos en pantalla.
   const [estado, setEstado] = useState('comprobando')
+    // Se obtiene del backend: no lo deducimos del texto de la respuesta.
+  const [modo, setModo] = useState(null)
   const [pregunta, setPregunta] = useState('')
   const [consultando, setConsultando] = useState(false)
   const [resultado, setResultado] = useState(null)
@@ -22,8 +24,12 @@ function App() {
 
     async function comprobarConexion() {
       try {
-        await obtenerSalud()
-        if (activo) setEstado('disponible')
+        const datos = await obtenerSalud()
+
+        if (activo) {
+          setModo(datos.modo_rag)
+          setEstado('disponible')
+        }
       } catch {
         if (activo) setEstado('error')
       }
@@ -75,9 +81,26 @@ function App() {
           por los documentos del profesional.
         </p>
 
-        <p className={`estado estado--${estado}`} role="status">
-          {MENSAJES[estado]}
-        </p>
+                <div>
+          <p className={`estado estado--${estado}`} role="status">
+            {MENSAJES[estado]}
+          </p>
+
+          {estado === 'disponible' && (
+            <p
+              className={`estado ${
+                modo === 'simulado'
+                  ? 'estado--simulado'
+                  : 'estado--disponible'
+              }`}
+              role="status"
+            >
+              {modo === 'simulado'
+                ? 'MODO DE PRUEBA: búsqueda y modelo simulados. No se utiliza Gemini.'
+                : 'MODO REAL: consultas documentales con Chroma y Gemini.'}
+            </p>
+          )}
+        </div>
 
         <p className="nota">
           Ejemplo actual: servicios de fotografía. Esta versión no
@@ -108,7 +131,9 @@ function App() {
           {/* Bloqueamos otro envío mientras esperamos la respuesta. */}
           <button
             type="submit"
-            disabled={consultando || !preguntaValida}
+              disabled={
+              consultando || !preguntaValida || estado !== 'disponible'
+            }
           >
             {consultando ? 'Consultando…' : 'Consultar'}
           </button>
