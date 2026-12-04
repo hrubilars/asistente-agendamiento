@@ -8,12 +8,16 @@ services:
       context: .
       dockerfile: Dockerfile
 
-    image: asistente-agendamiento:0.2
+    image: asistente-agendamiento:0.3
 
     # Las credenciales solo se entregan al backend al ejecutarlo.
     # No se incorporan a la imagen ni al frontend.
     env_file:
       - .env
+    # La composición habitual utiliza los componentes reales.
+    # El archivo adicional de pruebas cambiará este valor expresamente.
+    environment:
+      RAG_MODO: real
 
     volumes:
       # Reutilizamos el índice que ya construimos y verificamos.
@@ -38,7 +42,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
 
-    image: asistente-frontend:0.1
+    image: asistente-frontend:0.2
 
     ports:
       # Puerto del Mac:puerto del contenedor.

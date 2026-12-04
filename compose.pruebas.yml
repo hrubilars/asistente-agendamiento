@@ -1,0 +1,9 @@
+services:
+  api:
+    environment:
+      # Activa expresamente los componentes deterministas.
+      RAG_MODO: simulado
+
+      # Sobrescribe la clave aportada por env_file con un valor vacío.
+      # Esta ejecución no necesita credenciales de Gemini.
+      GEMINI_API_KEY: ""
