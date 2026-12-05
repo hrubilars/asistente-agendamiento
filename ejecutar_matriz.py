@@ -4,7 +4,12 @@ La matriz declara qué espera de cada petición. Este script consulta
 FastAPI y muestra qué condiciones se cumplen y cuáles fallan.
 """
 
+import argparse
+import hashlib
+import json
 import os
+from datetime import date
+from pathlib import Path
 from time import perf_counter
 
 from fastapi.testclient import TestClient
@@ -96,9 +101,87 @@ def imprimir(resultados):
     print(f"\nEscenarios: {aprobados} de {len(resultados)} cumplidos.")
     return aprobados
 
+def huella(matriz):
+    """Identifica la versión de la matriz con 12 caracteres."""
+    # Ordenar las claves hace que el resultado dependa del contenido,
+    # aunque alguien reorganice las claves dentro de un diccionario.
+    texto = json.dumps(matriz, sort_keys=True, ensure_ascii=True)
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()[:12]
+
+
+def celda_markdown(valor):
+    """Mantiene el contenido de cada celda en una sola columna."""
+    return str(valor).replace("|", r"\|").replace("\n", " ")
+
+
+def escribir_registro(resultados, matriz):
+    """Guarda la corrida actual junto con las expectativas de cada caso."""
+    ruta = Path("docs/matriz_pruebas.md")
+    casos = {caso["id"]: caso for caso in matriz}
+    aprobados = sum(resultado["resultado"] == "PASA" for resultado in resultados)
+
+    lineas = [
+        "# Matriz de pruebas",
+        "",
+        f"Fecha: {date.today().isoformat()}",
+        f"Huella de la matriz: {huella(matriz)}",
+        f"Escenarios: {aprobados} de {len(resultados)} cumplidos",
+        "",
+        "Ejecuté la API en memoria con el RAG simulado. "
+        "Esta corrida cubre las consultas documentales y la validación de entrada.",
+        "",
+        "| ID | Tipo | Escenario | Petición | Esperado | Cubre | Resultado | Hallazgo |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+
+    for resultado in resultados:
+        caso = casos[resultado["id"]]
+        peticion = caso["peticion"]
+        esperado = caso["esperado"]
+
+        # Mostramos método y ruta. Evitamos copiar el cuerpo de la petición
+        # al registro, especialmente cuando la matriz incorpore contactos.
+        solicitud = f"`{peticion['metodo']} {peticion['ruta']}`"
+        condiciones = [f"HTTP {esperado['estado']}"]
+        condiciones.extend(f"contiene {texto!r}" for texto in esperado.get("contiene", []))
+        condiciones.extend(
+            f"excluye {texto!r}" for texto in esperado.get("no_contiene", [])
+        )
+        if "fuentes" in esperado:
+            condiciones.append(f"fuentes: {esperado['fuentes']!r}")
+
+        # Las diferencias observadas salen de la corrida. La clasificación
+        # y la decisión se registran después de investigar el caso.
+        notas = list(resultado["motivos"])
+        hallazgo = resultado["hallazgo"]
+        if hallazgo:
+            notas.append(f"{hallazgo['clasificacion']}: {hallazgo['decision']}")
+
+        celdas = (
+            caso["id"],
+            caso["tipo"],
+            caso["escenario"],
+            solicitud,
+            ", ".join(condiciones),
+            ", ".join(caso["cubre"]),
+            resultado["resultado"],
+            ". ".join(notas),
+        )
+        lineas.append("| " + " | ".join(map(celda_markdown, celdas)) + " |")
+
+    ruta.write_text("\n".join(lineas) + "\n", encoding="utf-8")
+    return ruta
+
 
 def main():
     """Arranca FastAPI en modo simulado y ejecuta la matriz inicial."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--escribir",
+        action="store_true",
+        help="Guarda el resultado en docs/matriz_pruebas.md.",
+    )
+    args = parser.parse_args()
     # Seleccionamos el modo antes de cargar la aplicación. Así el proceso
     # prepara el recuperador y el modelo simulados desde la primera consulta.
     os.environ["RAG_MODO"] = "simulado"
@@ -109,7 +192,14 @@ def main():
     with TestClient(app, raise_server_exceptions=False) as cliente:
         resultados = ejecutar(cliente, MATRIZ)
 
-    return 0 if imprimir(resultados) == len(resultados) else 1
+    aprobados = imprimir(resultados)
+
+    # Guardamos también las corridas con fallos para conservar el diagnóstico.
+    if args.escribir:
+        ruta = escribir_registro(resultados, MATRIZ)
+        print(f"Registro escrito en {ruta}")
+
+    return 0 if aprobados == len(resultados) else 1
 
 
 if __name__ == "__main__":
