@@ -15,6 +15,7 @@ conjunto de escenarios.
 | Iteración | Qué falló | Palanca | Cambio | Antes | Después | Decisión |
 |---|---|---|---|---|---|---|
 | 1 | E-13: la consulta general del catálogo devolvía abstención | Selección del almacén simulado | Reconocer consultas generales y recuperar los dos servicios | 13 de 14 | 14 de 14 | conservar |
+| 2 | E-13 y E-14 perdieron el retrato profesional y su fuente | Cantidad de fragmentos recuperados | Reducir el límite de recuperación de `k=2` a `k=1` en la ejecución simulada | 14 de 14 | 12 de 14 | descartar |
 
 ## Evidencias de la primera iteración
 
@@ -22,6 +23,13 @@ conjunto de escenarios.
 - Después: docs/evaluaciones/escenarios-20261204T030046154476Z.json.
 - La prueba parcial de consulta general falló antes del cambio.
 - Después del cambio, los catorce escenarios pasaron en dos corridas iguales.
+
+## Evidencias de la segunda iteración
+
+- Antes del ensayo: [14 de 14](evaluaciones/escenarios-20261204T030046154476Z.json).
+- Con `k=1`: [12 de 14](evaluaciones/escenarios-20261204T030510164873Z.json).
+- Tras restaurar `k=2` y reconstruir la API de pruebas:
+  [14 de 14](evaluaciones/escenarios-20261204T031213143244Z.json).
 
 ## Seguimiento de ejecuciones
 
