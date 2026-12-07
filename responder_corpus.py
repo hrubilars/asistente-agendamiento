@@ -24,6 +24,29 @@ from prompt_activo import cargar_version_activa
 # admite que la información no está en los documentos.
 SIN_INFORMACION = "No tengo información suficiente en los documentos para responder."
 
+# Datos comprobables del catálogo y sus políticas. Separamos sus unidades
+# para que, por ejemplo, 24 horas no respalde una afirmación de 24 minutos.
+_ENTERO_CLP = r"(?:\d{1,3}(?:\.\d{3})+|\d+)"
+_PRECIO = re.compile(
+    rf"(?<![\d.,])(?:\$\s*({_ENTERO_CLP})|({_ENTERO_CLP})\s*(?:CLP|pesos)\b)"
+    r"(?!\d|[.,]\d)",
+    re.IGNORECASE,
+)
+_DURACION = re.compile(
+    r"(?<![\d.,])(\d+)\s*(minutos?|horas?|d[ií]as?)\b",
+    re.IGNORECASE,
+)
+_CITA = re.compile(r"\[(\d+)\]")
+_TRAMO = re.compile(r"\n+|(?<=[.!?;])\s+(?![\s\[])")
+
+
+class CitaInvalida(ValueError):
+    """Una referencia de la respuesta no cumple el contrato documental."""
+
+    def __init__(self, motivo, mensaje):
+        super().__init__(mensaje)
+        self.motivo = motivo
+
 
 def construir_prompt():
     """Prepara una plantilla con las reglas, la pregunta y el contexto."""
@@ -74,20 +97,69 @@ def validar_citas(respuesta, mapa_citas):
     # La expresión regular busca referencias como [1] o [2].
     # re.findall devuelve los números como texto; int los convierte
     # para poder buscarlos en el mapa de citas.
-    numeros = [int(numero) for numero in re.findall(r"\[(\d+)\]", respuesta)]
+    numeros = [int(numero) for numero in _CITA.findall(respuesta)]
 
     if not numeros:
-        raise ValueError("Gemini devolvió una respuesta sin citas.")
+        raise CitaInvalida("citas_ausentes", "Gemini devolvió una respuesta sin citas.")
 
     # Por ejemplo, si Chroma devolvió [1] y [2], una cita [3]
     # apunta a un fragmento que el modelo nunca recibió.
     if any(numero not in mapa_citas for numero in numeros):
-        raise ValueError("Gemini citó un fragmento que no se recuperó.")
+        raise CitaInvalida(
+            "cita_fuera_del_contexto",
+            "Gemini citó un fragmento que no se recuperó.",
+        )
 
     # Mostramos solo las fuentes que el modelo usó, sin repetir números.
     # Esto verifica que las referencias existan; comprobar que el texto
     # respalda la afirmación es una revisión aparte.
     return {numero: mapa_citas[numero] for numero in numeros}
+
+
+def datos_comprobables(texto):
+    """Extrae montos enteros en CLP y duraciones enteras con unidad."""
+    precios = {
+        ("clp", int((con_signo or con_moneda).replace(".", "")))
+        for con_signo, con_moneda in _PRECIO.findall(texto)
+    }
+    duraciones = {
+        (unidad.lower().replace("í", "i").rstrip("s"), int(cantidad))
+        for cantidad, unidad in _DURACION.findall(texto)
+    }
+    return precios | duraciones
+
+
+def revisar_respuesta(respuesta, mapa_citas, fragmentos):
+    """Devuelve texto, fuentes y motivo de descarte, si corresponde."""
+    # Estos son defectos esperables del texto generado. Conservamos la
+    # abstención de la API y dejamos que los demás errores se propaguen.
+    if not respuesta:
+        return SIN_INFORMACION, {}, "respuesta_vacia"
+    try:
+        fuentes = validar_citas(respuesta, mapa_citas)
+    except CitaInvalida as error:
+        return SIN_INFORMACION, {}, error.motivo
+
+    datos_por_cita = {
+        numero: datos_comprobables(fragmento.page_content)
+        for numero, fragmento in enumerate(fragmentos, start=1)
+        if numero in fuentes
+    }
+
+    for tramo in _TRAMO.split(respuesta):
+        datos = datos_comprobables(tramo)
+        if not datos:
+            continue
+
+        # Una cifra recuperada de otro documento no respalda este tramo.
+        # Solo se consultan los fragmentos citados dentro del propio tramo.
+        respaldo = set().union(
+            *(datos_por_cita[int(numero)] for numero in _CITA.findall(tramo))
+        )
+        if not datos <= respaldo:
+            return SIN_INFORMACION, {}, "datos_numericos_sin_respaldo"
+
+    return respuesta, fuentes, None
 
 
 def responder(almacen, modelo, pregunta, k=2):
@@ -124,7 +196,7 @@ def responder(almacen, modelo, pregunta, k=2):
 
     # El modelo elige los números. Nuestro código los vincula con
     # las rutas reales que guardamos al indexar los documentos.
-    fuentes = validar_citas(respuesta, mapa_citas)
+    respuesta, fuentes, _ = revisar_respuesta(respuesta, mapa_citas, fragmentos)
     return respuesta, fuentes
 
 

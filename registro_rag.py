@@ -17,7 +17,7 @@ from langchain_core.output_parsers import StrOutputParser
 from cadena_asistente import MODELO
 from cliente import TARIFAS_MODELOS
 from recuperar_corpus import formatear_contexto, recuperar_fragmentos
-from responder_corpus import SIN_INFORMACION, construir_prompt, validar_citas
+from responder_corpus import SIN_INFORMACION, construir_prompt, revisar_respuesta
 
 from contextlib import contextmanager
 from time import perf_counter
@@ -195,13 +195,15 @@ def _registrar_consulta(almacen, modelo, pregunta, k=2, nombre_modelo=MODELO):
         )
 
         # Extraemos texto sin asumir que content siempre es una cadena.
-        respuesta = StrOutputParser().invoke(mensaje).strip()
-        if not respuesta:
-            raise ValueError("El modelo devolvió una respuesta vacía.")
+        texto_modelo = StrOutputParser().invoke(mensaje).strip()
 
-        # Conservamos la validación existente:
-        # las citas deben corresponder a los fragmentos recuperados.
-        fuentes = validar_citas(respuesta, mapa_citas)
+        # Validamos después de registrar el consumo. Guardamos el motivo
+        # del descarte sin incluir el contenido recibido del modelo.
+        respuesta, fuentes, motivo = revisar_respuesta(
+            texto_modelo, mapa_citas, fragmentos_aceptados
+        )
+        if motivo:
+            registrar_evento("respuesta_descartada", motivo=motivo)
 
     # Medimos el tiempo total por separado: también incluye extracción
     # del texto y validación. Puede superar la suma de las tres etapas.

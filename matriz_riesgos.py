@@ -19,6 +19,9 @@ RIESGOS = [
         ),
         "probabilidad": 2,
         "impacto": 4,
+        "probabilidad_residual": 2,
+        "estado": "Parcial",
+        "pruebas": ("test_integracion_seguridad_rag.py::test_excluye_documento_y_reconstruye_citas",),
         "justificacion": (
             "El corpus se administra localmente, pero un documento incorporado "
             "podría contener instrucciones maliciosas. El filtro tiene límites."
@@ -47,6 +50,9 @@ RIESGOS = [
         ),
         "probabilidad": 3,
         "impacto": 4,
+        "probabilidad_residual": 2,
+        "estado": "Verificado",
+        "pruebas": ("test_prompt_activo.py::test_decision_controla_prompt_del_rag",),
         "justificacion": (
             "Los prompts cambian durante el desarrollo y afectan todas "
             "las respuestas. Una modificación incorrecta puede alterar "
@@ -77,13 +83,20 @@ RIESGOS = [
         ),
         "probabilidad": 2,
         "impacto": 4,
+        "probabilidad_residual": 2,
+        "estado": "Parcial",
+        "pruebas": (
+            "test_integracion_seguridad_rag.py::test_validacion_de_importes_y_duraciones",
+            "tests/test_core43.py::test_respuesta_sin_respaldo_se_contiene_en_http",
+        ),
         "justificacion": (
             "El catálogo es pequeño, pero una cita existente no demuestra "
             "que el documento respalde cada afirmación generada."
         ),
         "mitigacion": (
-            "Usar el contexto recuperado, exigir citas existentes y permitir "
-            "abstención. Complementar con evaluación manual del contenido."
+            "Verificar que los importes en CLP y las duraciones reconocidas "
+            "aparezcan en fragmentos citados en el mismo tramo. Abstenerse "
+            "cuando falta respaldo y revisar manualmente las demás afirmaciones."
         ),
         "supervision": (
             "El responsable revisa respuestas de prueba al cambiar documentos, "
@@ -104,6 +117,9 @@ RIESGOS = [
         ),
         "probabilidad": 2,
         "impacto": 4,
+        "probabilidad_residual": 2,
+        "estado": "Parcial",
+        "pruebas": ("tests/test_core43.py::test_fallo_del_modelo_no_expone_datos_ni_finge_una_respuesta",),
         "justificacion": (
             "Actualmente usamos datos de ejemplo, pero cambios de código "
             "podrían incorporar contenido crudo a los registros."
@@ -132,6 +148,9 @@ RIESGOS = [
         ),
         "probabilidad": 2,
         "impacto": 3,
+        "probabilidad_residual": 1,
+        "estado": "Verificado",
+        "pruebas": ("tests/test_core43.py::test_verificar_indice_detecta_documento_desactualizado",),
         "justificacion": (
             "Modificar un Markdown no actualiza automáticamente "
             "los fragmentos que ya están guardados en Chroma."
@@ -158,6 +177,9 @@ RIESGOS = [
         ),
         "probabilidad": 3,
         "impacto": 2,
+        "probabilidad_residual": 3,
+        "estado": "Parcial",
+        "pruebas": ("tests/test_core43.py::test_fallo_del_modelo_no_expone_datos_ni_finge_una_respuesta",),
         "justificacion": (
             "Ya se observaron errores HTTP 429 y 503. En el alcance actual "
             "interrumpen la orientación, pero no modifican reservas."
@@ -185,7 +207,7 @@ RIESGOS = [
 BLOQUES_POR_RIESGO = {
     "R1": "31",
     "R2": "32",
-    "R3": "26 y 27",
+    "R3": "26, 27 y 43",
     "R4": "31",
     "R5": "24 y 25",
     "R6": "12, 13, 28 y 31",
@@ -220,8 +242,8 @@ def esta_al_limite(probabilidad, impacto):
 
 def validar_riesgos(riesgos):
     """Comprueba requisitos básicos antes de generar el documento."""
-    if len(riesgos) < 5:
-        raise ValueError("La matriz debe contener al menos cinco riesgos.")
+    if len(riesgos) < 6:
+        raise ValueError("La matriz debe contener al menos seis riesgos.")
 
     identificadores = set()
 
@@ -230,10 +252,15 @@ def validar_riesgos(riesgos):
             raise ValueError("Hay identificadores de riesgo duplicados.")
         identificadores.add(riesgo["id"])
 
-        for campo in ("probabilidad", "impacto"):
+        for campo in ("probabilidad", "impacto", "probabilidad_residual"):
             valor = riesgo[campo]
             if type(valor) is not int or not 1 <= valor <= 5:
                 raise ValueError(f"{campo} debe ser un entero entre 1 y 5.")
+
+        if riesgo["probabilidad_residual"] > riesgo["probabilidad"]:
+            raise ValueError(f"{riesgo['id']} tiene una probabilidad residual inválida.")
+        if riesgo["estado"] not in {"Parcial", "Verificado"} or not riesgo["pruebas"]:
+            raise ValueError(f"{riesgo['id']} necesita un estado y pruebas ejecutables.")
 
         categoria = clasificar(
             riesgo["probabilidad"] * riesgo["impacto"]
@@ -261,27 +288,39 @@ def generar_documento(riesgos):
         "Puntaje = probabilidad × impacto.",
         "BAJO: 1–3; MEDIO: 4–8; ALTO: 9–14; CRITICO: 15–25.",
         "",
-        "Las puntuaciones son estimaciones iniciales para el prototipo,",
-        "no probabilidades medidas ni puntuaciones residuales tras mitigación.",
-        "Deben revisarse si cambia el alcance, los datos o la exposición.",
+        "Las probabilidades iniciales y residuales son estimaciones del prototipo.",
+        "El residual usa la probabilidad tras aplicar el control y conserva el",
+        "impacto que tendría el fallo. Una prueba verifica un comportamiento,",
+        "sin medir la frecuencia del riesgo en producción.",
+        "",
+        "«Verificado» indica que se comprobó el control descrito en el alcance",
+        "del prototipo. «Parcial» indica que el escenario probado conserva",
+        "limitaciones. Ejecuta `python verificar_riesgos.py` para reproducir la evidencia.",
         "",
         "Al límite indica que variar un punto en probabilidad o impacto",
         "puede cambiar la categoría.",
         "",
         "## Resumen",
         "",
-        "| ID | Probabilidad | Impacto | Puntaje | Nivel | Al límite |",
-        "|---|---:|---:|---:|---|---|",
+        "| ID | P. inicial | Impacto | Inicial | Al límite | P. residual | Residual | Nivel residual | Estado |",
+        "|---|---:|---:|---:|---|---:|---:|---|---|",
     ]
 
-    for riesgo in riesgos:
+    for riesgo in sorted(
+        riesgos,
+        key=lambda item: item["probabilidad_residual"] * item["impacto"],
+        reverse=True,
+    ):
         p = riesgo["probabilidad"]
         i = riesgo["impacto"]
         limite = "Sí" if esta_al_limite(p, i) else "No"
+        probabilidad_residual = riesgo["probabilidad_residual"]
+        residual = probabilidad_residual * i
 
         lineas.append(
             f"| {riesgo['id']} | {p} | {i} | {p * i} | "
-            f"{clasificar(p * i)} | {limite} |"
+            f"{limite} | {probabilidad_residual} | {residual} | "
+            f"{clasificar(residual)} | {riesgo['estado']} |"
         )
 
     for riesgo in riesgos:
@@ -305,6 +344,9 @@ def generar_documento(riesgos):
             "",
             "**Referencias de implementación y evidencia:**",
             riesgo["evidencia"],
+            "",
+            "**Pruebas ejecutables:**",
+            *(f"- `{prueba}`" for prueba in riesgo["pruebas"]),
         ])
 
     lineas.extend([
@@ -313,8 +355,9 @@ def generar_documento(riesgos):
         "",
         "- El filtro por patrones es parcial y puede tener falsos positivos",
         "  y falsos negativos.",
-        "- Validar números de cita no verifica por sí solo la veracidad",
-        "  de todas las afirmaciones.",
+        "- La comprobación de cifras es parcial. Las afirmaciones cualitativas",
+        "  y la atribución entre varios servicios dentro de un mismo tramo",
+        "  requieren revisión. Ver [registro de alucinaciones](registro_alucinaciones.md).",
         "- Las huellas detectan cambios; no autentican al autor.",
         "- La aprobación funciona en la terminal local, sin gestión",
         "  de usuarios ni autorización de roles.",

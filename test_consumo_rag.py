@@ -7,19 +7,20 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 
 import registro_rag as rag
+from responder_corpus import SIN_INFORMACION
 
 
 @pytest.mark.parametrize(
-    "respuesta, mensaje_error",
+    "respuesta, motivo_descarte",
     [
-        ("La sesión familiar cuesta $55.000 CLP [99].", "no se recuperó"),
-        ("", "respuesta vacía"),
-        ("La sesión familiar cuesta $55.000 CLP.", "sin citas"),
+        ("La sesión familiar cuesta $55.000 CLP [99].", "cita_fuera_del_contexto"),
+        ("", "respuesta_vacia"),
+        ("La sesión familiar cuesta $55.000 CLP.", "citas_ausentes"),
         ("La sesión familiar cuesta $55.000 CLP [1].", None),
     ],
 )
 def test_registra_consumo_antes_de_validar(
-    monkeypatch, respuesta, mensaje_error
+    monkeypatch, respuesta, motivo_descarte
 ):
     """Cada generación registra consumo, incluso si se rechaza el texto."""
     documento = Document(
@@ -80,22 +81,13 @@ def test_registra_consumo_antes_de_validar(
 
     monkeypatch.setattr(rag, "registrar_evento", capturar_evento)
 
-    if mensaje_error:
-        with pytest.raises(ValueError, match=mensaje_error):
-            rag.registrar_consulta(
-                object(),
-                modelo,
-                "¿Cuánto cuesta la sesión familiar?",
-                nombre_modelo="modelo-prueba",
-            )
-    else:
-        registro = rag.registrar_consulta(
-            object(),
-            modelo,
-            "¿Cuánto cuesta la sesión familiar?",
-            nombre_modelo="modelo-prueba",
-        )
-        assert registro["tokens"]["total_tokens"] == 120
+    registro = rag.registrar_consulta(
+        object(),
+        modelo,
+        "¿Cuánto cuesta la sesión familiar?",
+        nombre_modelo="modelo-prueba",
+    )
+    assert registro["tokens"]["total_tokens"] == 120
 
     # Cada generación debe producir exactamente un evento de consumo.
     consumos = [
@@ -112,10 +104,13 @@ def test_registra_consumo_antes_de_validar(
 
     nombres = [evento for evento, _ in eventos]
 
-    if mensaje_error:
-        # El consumo debe aparecer antes del error de validación.
-        assert nombres.index("consumo_llm") < nombres.index("consulta_fallida")
-        assert "consulta_finalizada" not in nombres
+    assert "consulta_fallida" not in nombres
+    if motivo_descarte:
+        assert registro["respuesta"] == SIN_INFORMACION
+        assert registro["fuentes_citadas"] == {}
+        assert ("respuesta_descartada", {"motivo": motivo_descarte}) in eventos
+        assert nombres.index("consumo_llm") < nombres.index("respuesta_descartada")
+        assert nombres.index("respuesta_descartada") < nombres.index("consulta_finalizada")
     else:
+        assert registro["respuesta"] == respuesta
         assert nombres.index("consumo_llm") < nombres.index("consulta_finalizada")
-        assert "consulta_fallida" not in nombres
