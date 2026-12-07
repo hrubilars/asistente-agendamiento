@@ -170,7 +170,10 @@ La aplicación no consulta disponibilidad ni registra, envía, modifica,
 cancela o confirma reservas.
 
 La captura de `docker compose ps` acredita el estado de los contenedores.
-Las consultas documentales se comprueban por separado desde la interfaz.
+El [registro de ejecución](docs/registro_ejecucion.md) documenta 14
+escenarios aprobados a través de Nginx con el RAG simulado y tres
+consultas manuales desde la interfaz con Chroma y Gemini activos en
+Compose. La consulta comparativa pasó después de un error HTTP 500.
 
 ## API HTTP — Bloque 35
 
@@ -1018,11 +1021,13 @@ Se construyó la imagen `asistente-agendamiento:0.1` y se verificó
 el arranque de la API con usuario sin privilegios y comprobación
 de salud.
 
-Pasaron once casos HTTP: salud y diez entradas inválidas.
-Las dos consultas documentales siguen pendientes de verificar
-con la configuración y el índice proporcionados al contenedor.
+En la primera corrida pasaron once casos HTTP, con salud y entradas
+inválidas. La corrida posterior con la imagen `asistente-agendamiento:0.2`,
+la configuración externa y el índice montado pasó los 13 casos HTTP,
+incluidas las dos consultas documentales con el RAG real.
 
 [Evidencia de la verificación inicial](docs/evaluaciones/docker-arranque.md).
+[Evidencia de las consultas con el RAG real](docs/evaluaciones/docker-rag.md).
 
 Para preparar el entorno local de desarrollo y pruebas:
 

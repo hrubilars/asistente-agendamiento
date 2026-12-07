@@ -56,7 +56,29 @@ Usé el recuperador y el modelo simulados. Esta corrida deja pendiente la
 validación con Chroma y Gemini, la interacción en el navegador y el flujo
 de reserva.
 
-## Siguiente paso
+## Comprobación manual en modo real
 
-Probar por la misma ruta una consulta del catálogo y otra fuera de alcance
-en modo real, y revisar si la primera cita su fuente y la segunda se abstiene.
+Fecha: 7 de diciembre de 2026.
+
+Reabrí el índice de Chroma con cinco documentos y cinco fragmentos, sin
+recalcular embeddings. La API y el frontend quedaron en estado
+`Healthy` y `/api/salud`, consultado a través de Nginx, devolvió
+`{"estado":"ok","modo_rag":"real"}`. Envié las preguntas desde la
+interfaz React.
+
+| Consulta | Resultado observado |
+|---|---|
+| Precio y duración de la sesión familiar | Pasó. Informó $55.000 CLP y 60 minutos, con cita a `docs/corpus/sesion-familiar.md`. |
+| Comparación entre sesión familiar y retrato profesional | Pasó tras reintentar. Informó $55.000 CLP y 60 minutos para la sesión familiar, y $35.000 CLP y 45 minutos para el retrato. Citó ambos documentos. Hubo un HTTP 500 antes del resultado exitoso. |
+| Dirección exacta del estudio | Pasó. Indicó que faltaba información en los documentos y no mostró fuentes citadas. |
+
+En la consulta comparativa, la traza fallida
+`trace-a8e360fbaaf84652a4d0baef97808310` muestra dos fragmentos
+recuperados, generación finalizada y consumo registrado antes del
+`ValueError`. La traza exitosa `trace-d01845ff1d754558a43b1beb9566caca`
+tiene la misma huella de pregunta y registra dos fuentes citadas en
+5,66 segundos. El error queda acotado al procesamiento posterior a
+la generación. La traza disponible no identifica su causa exacta.
+
+Esta comprobación cubre las consultas documentales desde el navegador.
+Queda pendiente la validación del flujo de reserva.

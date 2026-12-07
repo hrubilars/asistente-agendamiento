@@ -92,9 +92,10 @@ los componentes existentes de los pendientes de construcción.
 |---|---|
 | Implementados como base | RAG persistente, recuperación, respuestas con citas, seguridad de entrada y contexto, logs y consumo, versiones de prompt y supervisión con LangGraph. |
 | Implementados y verificados | Agente con herramientas del catálogo y agente documental que integra memoria por sesión con RAG, fuentes citadas, abstención y trazabilidad de las consultas documentales. |
+| Implementados para consultas HTTP | FastAPI, interfaz React y despliegue con Docker Compose. Se verificó el flujo por Nginx tanto en modo simulado como en modo real. La comparación de servicios en modo real pasó tras un reintento. |
 | Pendientes de generalización | Retirar referencias exclusivas a fotografía de prompts y herramientas, parametrizar el perfil profesional y comprobar un segundo escenario de otra especialidad. |
-| Pendientes de construcción | Agenda simulada, registro persistente de solicitudes, decisión del profesional, protección del acceso de demostración, FastAPI y Docker. |
-| Pendientes de validación final | Pruebas del flujo completo, verificación de los RNF, instalación reproducible y comprobación de que la implementación final coincida con el diagrama. |
+| Pendientes de construcción | Agenda simulada, registro persistente de solicitudes, decisión del profesional, protección del acceso de demostración e integración de la memoria por sesión en la API. |
+| Pendientes de validación final | Diagnóstico del error intermitente de la consulta comparativa, pruebas del flujo de agenda, verificación de los RNF, instalación reproducible y comprobación de que la implementación final coincida con el diagrama. |
 
 ## 4. Criterios de aceptación
 
