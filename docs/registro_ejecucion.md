@@ -161,3 +161,31 @@ libre de las 12:00 y omitió el de las 10:00, reservado en la prueba anterior.
 Luego pedí el cupo de las 12:00 con un contacto ficticio. El chat devolvió
 el identificador `e297f4243d734d998d79a13b8aff4568` y el estado
 `pendiente de confirmación del profesional`.
+
+## Latencia y revisión documental en modo real
+
+El 9 de diciembre de 2026 ejecuté `python medir_gate3.py` con el perfil
+fotografía en modo real y la API ya iniciada. Revisé las diez respuestas
+contra el banco `casos_recuperacion.py` y los documentos citados.
+
+| Caso | Segundos | HTTP | Revisión manual |
+|---|---:|---:|---|
+| 01 | 2,413 | 200 | Correcta. Sesión familiar a $55.000 CLP, con su ficha. |
+| 02 | 2,816 | 200 | Correcta. Sesión familiar presencial de 60 minutos, con su ficha. |
+| 03 | 4,764 | 200 | Correcta. Retrato profesional a $35.000 CLP, con su ficha. |
+| 04 | 1,369 | 200 | Correcta. Aviso de cancelación con 24 horas de anticipación, con la política. |
+| 05 | 3,547 | 200 | Correcta. Gestión directa con el profesional, con la política de cancelación. |
+| 06 | 9,677 | 200 | Correcta. Pago coordinado directamente con el profesional, con la política de pago. |
+| 07 | 1,114 | 200 | Respaldada por la guía de agendamiento indexada. Indica contactar al profesional y esperar su confirmación. La guía aún describe el flujo anterior a la agenda del chat. |
+| 08 | 2,568 | 200 | Brecha. El banco esperaba una orientación con cita a la guía de agendamiento. Se obtuvo una abstención sin fuentes. |
+| 09 | 4,436 | 200 | Correcta. Compara precios y duraciones de ambos servicios y cita sus dos fichas. |
+| 10 | 3,148 | 200 | Correcta. Se abstuvo, sin fuentes, ante una pregunta por una dirección que no figura en el corpus. |
+
+**CA-09:** nueve respuestas válidas en menos de 60 segundos. Las diez
+peticiones devolvieron HTTP 200 y la más lenta tardó 9,677 segundos.
+
+**CA-10:** ocho de nueve respuestas con fuente esperada estuvieron
+respaldadas por el corpus evaluado. La consulta sin información produjo
+la abstención esperada. El caso 07 acredita fidelidad al documento
+indexado. Queda actualizar esa guía para explicar la agenda actual,
+reindexar y repetir la evaluación de la versión de entrega.
