@@ -109,10 +109,14 @@ function App() {
           )}
         </div>
 
-        <p className="nota">
-          Esta versión no
-          consulta disponibilidad ni registra o confirma reservas.
-        </p>
+        <details className="nota">
+          <summary>Cómo solicitar una hora</summary>
+          <p>Consulta primero qué horarios están disponibles:</p>
+          <p><code>Disponibilidad: servicio | AAAA-MM-DD</code></p>
+          <p>Elige un horario y usa un contacto ficticio para la prueba:</p>
+          <p><code>Solicitar hora: servicio | AAAA-MM-DD | HH:MM | contacto</code></p>
+          <p>Tu solicitud queda pendiente hasta que el profesional la revise.</p>
+        </details>
 
         <div role="log" aria-label="Conversación">
           {turnos.map((turno, indiceTurno) => (
