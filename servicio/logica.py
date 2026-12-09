@@ -23,6 +23,18 @@ from src.consumir_gemini import cargar_datos_profesional
 _recursos = None
 _modo_recursos = None
 _bloqueo_inicializacion = Lock()
+_bloqueo_registro = Lock()
+_registro_preparado = False
+
+
+def preparar_registro():
+    """Configura el registro del servicio sin abrir Chroma ni Gemini."""
+    global _registro_preparado
+
+    with _bloqueo_registro:
+        if not _registro_preparado:
+            configurar_logger(archivo=RAIZ / "logs" / "rag.jsonl")
+            _registro_preparado = True
 
 
 def modo_rag():
@@ -83,7 +95,7 @@ def obtener_recursos():
             )
 
         # Ambos modos recorren el logging real.
-        configurar_logger(archivo=RAIZ / "logs" / "rag.jsonl")
+        preparar_registro()
 
         # Solo conservamos los recursos si toda la preparación terminó.
         _recursos = (almacen, modelo)
@@ -141,6 +153,7 @@ def responder_agenda(pregunta):
     if not separador or accion not in {"disponibilidad", "solicitar hora"}:
         return None
 
+    preparar_registro()
     consultar, solicitar = crear_herramientas_agenda()
     campos = [campo.strip() for campo in contenido.split("|")]
 

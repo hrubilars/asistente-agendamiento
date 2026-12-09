@@ -126,6 +126,7 @@ def consultar_disponibilidad(
 )
 def solicitar_hora(solicitud: SolicitudHora):
     """Recibe una solicitud pendiente para un horario disponible."""
+    logica.preparar_registro()
     resultado = agenda.crear_solicitud(solicitud)
     if resultado is None:
         raise HTTPException(status_code=409)

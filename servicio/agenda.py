@@ -1,9 +1,11 @@
 """Consulta los horarios del perfil activo en la agenda SQLite."""
 
+import logging
 from contextlib import closing
 from sqlite3 import Row, connect
 from uuid import uuid4
 
+from logging_rag import contexto_consulta, registrar_evento
 from seguridad_rag import normalizar_para_revision
 from src.consumir_gemini import cargar_datos_profesional
 from src.perfil import PERFIL, RAIZ
@@ -72,7 +74,28 @@ def preparar_solicitudes(conexion):
 
 
 def crear_solicitud(solicitud):
-    """Registra una solicitud pendiente y conserva el cupo disponible."""
+    """Registra el inicio y resultado del alta de una solicitud."""
+    with contexto_consulta():
+        registrar_evento("solicitud_iniciada")
+        try:
+            resultado = _guardar_solicitud(solicitud)
+        except Exception as error:
+            # El mensaje de la excepción podría contener datos de la petición.
+            registrar_evento(
+                "solicitud_fallida", nivel=logging.ERROR,
+                tipo_error=type(error).__name__,
+            )
+            raise
+
+        if resultado is None:
+            registrar_evento("solicitud_fallida", motivo="horario_no_disponible")
+        else:
+            registrar_evento("solicitud_finalizada", estado=resultado["estado"])
+        return resultado
+
+
+def _guardar_solicitud(solicitud):
+    """Guarda la solicitud pendiente sin reservar el cupo."""
     disponible = horarios_disponibles(solicitud.servicio, solicitud.fecha)
     if disponible is None:
         return None
