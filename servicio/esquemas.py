@@ -1,6 +1,6 @@
 from datetime import date, time
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Consulta(BaseModel):
@@ -96,3 +96,32 @@ class Disponibilidad(BaseModel):
     servicio: str
     fecha: date
     horarios: list[time]
+
+
+class SolicitudHora(BaseModel):
+    """Datos requeridos para pedir un horario publicado."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    servicio: str = Field(min_length=1, max_length=128)
+    fecha: date
+    hora: time
+    contacto: str = Field(min_length=1, max_length=200)
+
+    @field_validator("hora")
+    @classmethod
+    def validar_hora_local(cls, hora):
+        """La agenda guarda horas locales con precisión de minutos."""
+        if hora.tzinfo is not None or hora.second or hora.microsecond:
+            raise ValueError("Usa una hora local en formato HH:MM.")
+        return hora
+
+
+class EstadoSolicitud(BaseModel):
+    """Información que se puede consultar con el identificador."""
+
+    id: str
+    servicio: str
+    fecha: date
+    hora: time
+    estado: str

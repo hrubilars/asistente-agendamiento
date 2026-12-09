@@ -14,6 +14,8 @@ from servicio.esquemas import (
     Disponibilidad,
     ErrorRespuesta,
     ErrorValidacion,
+    EstadoSolicitud,
+    SolicitudHora,
     Respuesta,
 )
 
@@ -110,3 +112,31 @@ def consultar_disponibilidad(
 
     nombre, horarios = resultado
     return Disponibilidad(servicio=nombre, fecha=fecha, horarios=horarios)
+
+
+@app.post(
+    "/solicitudes",
+    response_model=EstadoSolicitud,
+    status_code=201,
+    tags=["agenda"],
+    responses={422: {"model": ErrorValidacion}, 409: {"model": ErrorRespuesta}},
+)
+def solicitar_hora(solicitud: SolicitudHora):
+    """Recibe una solicitud pendiente para un horario disponible."""
+    resultado = agenda.crear_solicitud(solicitud)
+    if resultado is None:
+        raise HTTPException(status_code=409)
+    return resultado
+
+
+@app.get(
+    "/solicitudes/{identificador}",
+    response_model=EstadoSolicitud,
+    tags=["agenda"],
+)
+def ver_solicitud(identificador: str):
+    """Muestra el estado sin devolver el dato de contacto."""
+    resultado = agenda.consultar_solicitud(identificador)
+    if resultado is None:
+        raise HTTPException(status_code=404)
+    return resultado
