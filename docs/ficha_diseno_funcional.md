@@ -86,16 +86,17 @@ Fuente editable: [draw.io](diagrama_arquitectura_gate3.drawio).
 Diagrama creado. Representa la arquitectura objetivo y distingue
 los componentes existentes de los pendientes de construcción.
 
-### Qué existe y qué falta construir
+### Estado de la implementación
 
-| Estado | Componentes |
+| Componente | Estado y evidencia |
 |---|---|
-| Implementados como base | RAG persistente, recuperación, respuestas con citas, seguridad de entrada y contexto, logs y consumo, versiones de prompt y supervisión con LangGraph. |
-| Implementados y verificados | Agente con herramientas del catálogo y agente documental que integra memoria por sesión con RAG, fuentes citadas, abstención y trazabilidad de las consultas documentales. |
-| Implementados para consultas HTTP | FastAPI, interfaz React y despliegue con Docker Compose. Se verificó el flujo por Nginx tanto en modo simulado como en modo real. La comparación de servicios en modo real pasó tras un reintento. |
-| Pendientes de generalización | Retirar referencias exclusivas a fotografía de prompts y herramientas, parametrizar el perfil profesional y comprobar un segundo escenario de otra especialidad. |
-| Pendientes de construcción | Agenda simulada, registro persistente de solicitudes, decisión del profesional, protección del acceso de demostración e integración de la memoria por sesión en la API. |
-| Pendientes de validación final | Diagnóstico del error intermitente de la consulta comparativa, pruebas del flujo de agenda, verificación de los RNF, instalación reproducible y comprobación de que la implementación final coincida con el diagrama. |
+| Atención documental | RAG persistente con citas y abstención. FastAPI y React conservan el servicio de referencia durante la sesión. Se comprobó el seguimiento y el aislamiento de sesiones en modo real y simulado. |
+| Perfiles | Fotografía y profesor se seleccionan por configuración. Se comprobó que cada perfil usa su propio catálogo y corpus y que el profesor responde con sus fuentes en modo real y simulado. |
+| Agenda en Docker | Se verificó la disponibilidad, la creación y recuperación de una solicitud tras reiniciar, la autorización del profesional y la aprobación y el rechazo. La suite incluye diez escenarios de integridad y concurrencia. |
+| Agenda desde el chat | Los comandos explícitos invocan las herramientas de LangChain para consultar horarios y solicitar una hora. Se comprobó el flujo desde el navegador con el profesor en modo simulado. |
+| Validación final | Queda medir latencia y calidad documental, verificar privacidad y trazabilidad de la agenda, comprobar la instalación por otra persona y alinear el diagrama con la entrega. La consulta comparativa en modo real pasó tras un reintento de un HTTP 500. |
+
+Los resultados manuales están en el [registro de ejecución](registro_ejecucion.md).
 
 ## 4. Criterios de aceptación
 
