@@ -119,6 +119,24 @@ La segunda debe indicar que no hay información suficiente.
 
 Las consultas documentales utilizan Gemini y pueden consumir cuota.
 
+### Prueba de instalación por otra persona (CA-12)
+
+Pide a otra persona que parta de un clon del commit que se va a evaluar,
+en un equipo con Docker, internet, el puerto 8088 libre y una clave de
+Gemini configurada según la sección 2. Si el índice no existe en ese
+equipo, debe crearlo como indica la sección 3.
+
+El cronómetro comienza al ejecutar `docker compose build` y termina
+cuando responde esta comprobación, después de levantar los servicios:
+
+```bash
+curl -fsS http://localhost:8088/api/salud
+```
+
+El resultado esperado es HTTP 200 y un JSON con `"estado":"ok"` y
+`"modo_rag":"real"`. Registra el commit, el tiempo total y cualquier
+paso para el que se necesitó ayuda. El criterio exige menos de 15 minutos.
+
 ### 5. Servicios, persistencia y diagnóstico
 
 | Elemento | Función |
