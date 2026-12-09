@@ -237,3 +237,24 @@ devolvieron HTTP 200.
 **CA-10:** ocho de nueve respuestas con fuente esperada cumplieron,
 más la abstención correcta del caso 10. Ambos criterios alcanzaron
 su umbral incluso contando el caso 09 como parcial.
+
+### Privacidad, trazabilidad y consumo
+
+Con el commit `6786c41`, ejecuté diez consultas del banco con el perfil
+fotografía en modo real y cinco solicitudes con el perfil profesor en
+modo simulado. Las cinco solicitudes usaron contactos ficticios y
+devolvieron HTTP 201, con estado pendiente. Revisé el archivo operativo
+`logs/rag.jsonl` que comparten ambos perfiles en Docker.
+
+| Comprobación | Resultado |
+|---|---|
+| Consultas con una traza propia y un evento de cierre | 10 de 10 |
+| Solicitudes con una traza propia y un único cierre pendiente | 5 de 5 |
+| Generaciones finalizadas y registros de consumo | 10 y 10 |
+| Registros de consumo con campos de tokens y costo estimado | 10 de 10 |
+| Contactos ficticios, claves configuradas, preguntas completas y documentos completos encontrados | 0 en cada categoría |
+
+La muestra respalda CA-11 y CA-14. La revisión de privacidad buscó
+coincidencias con los cinco contactos de prueba, las claves configuradas
+en el contenedor de revisión, las diez preguntas del banco y los
+documentos del corpus.
