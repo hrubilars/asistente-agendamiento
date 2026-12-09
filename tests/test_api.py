@@ -88,6 +88,31 @@ def test_consulta_devuelve_respuesta_y_fuentes(cliente, monkeypatch):
     }
     responder.assert_called_once_with(pregunta)
 
+@pytest.mark.parametrize(
+    "session_id",
+    ["   ", "a" * 129],
+    ids=["solo-espacios", "supera-128-caracteres"],
+)
+def test_consulta_rechaza_sesion_invalida(cliente, monkeypatch, session_id):
+    """La API identifica el campo inválido y devuelve HTTP 422."""
+    responder = Mock()
+    monkeypatch.setattr(logica, "responder", responder)
+
+    # Usamos una pregunta válida para aislar el error del identificador.
+    respuesta = cliente.post(
+        "/consultas",
+        json={
+            "pregunta": "¿Cuánto dura el retrato profesional?",
+            "session_id": session_id,
+        },
+    )
+
+    assert respuesta.status_code == 422
+    assert respuesta.json()["campos"][0]["campo"] == "body.session_id"
+
+    # FastAPI debe rechazar la petición antes de iniciar el flujo RAG.
+    responder.assert_not_called()
+
 
 def test_consulta_conserva_abstencion(cliente, monkeypatch):
     """Una abstención mantiene el formato y las fuentes vacías."""

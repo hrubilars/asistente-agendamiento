@@ -86,3 +86,35 @@ def test_salud_informa_simulacion_sin_inicializar_recursos(monkeypatch):
         "modo_rag": "simulado",
     }
     preparar.assert_not_called()
+
+def test_seguimiento_documental_por_sesion(monkeypatch, recursos_limpios):
+    """Cada cliente recupera la duración del servicio de su conversación."""
+    from collections import OrderedDict
+
+    monkeypatch.setenv("RAG_MODO", "simulado")
+    monkeypatch.setattr(logica, "_servicios_por_sesion", OrderedDict())
+
+    with TestClient(app) as cliente:
+        def consultar(sesion, pregunta):
+            respuesta = cliente.post(
+                "/consultas", json={"session_id": sesion, "pregunta": pregunta},
+            )
+            assert respuesta.status_code == 200
+            return respuesta.json()
+
+        # Intercalamos los turnos para detectar si comparten un referente global.
+        consultar("cliente-a", "¿Cuánto cuesta el retrato profesional?")
+        consultar("cliente-b", "¿Cuánto cuesta la sesión familiar?")
+        for sesion, minutos, fuente in (
+            ("cliente-a", "45 minutos", "retrato-profesional.md"),
+            ("cliente-b", "60 minutos", "sesion-familiar.md"),
+        ):
+            resultado = consultar(sesion, "¿Y cuánto dura ese servicio?")
+            assert minutos in resultado["respuesta"]
+            assert resultado["fuentes"] == [f"docs/corpus/{fuente}"]
+
+        nuevo = consultar("cliente-c", "¿Y cuánto dura?")
+        assert nuevo == {"respuesta": "¿Por cuál servicio estás consultando?", "fuentes": []}
+
+        consultar("cliente-a", "Compara el retrato profesional y la sesión familiar")
+        assert consultar("cliente-a", "¿Y cuánto dura?") == nuevo
