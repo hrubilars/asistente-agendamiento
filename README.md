@@ -156,6 +156,30 @@ por Compose.
 Los volúmenes de registros y configuración no importan automáticamente
 los archivos equivalentes del equipo anfitrión.
 
+### Elegir el profesional de la demostración
+
+La API y el indexador leen `PERFIL_PROFESIONAL` al iniciar. En el archivo
+`.env`, usa `fotografia` (valor inicial) o `profesor`. Ambos modos del
+RAG respetan esta selección. Al cambiarla, recrea el servicio con Compose.
+
+Para probar el segundo perfil sin llamadas a Gemini, configura
+`PERFIL_PROFESIONAL=profesor` y ejecuta:
+
+```bash
+docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait
+```
+
+Abre una conversación nueva y pregunta «¿Cuánto dura la clase individual?».
+La respuesta debe indicar 60 minutos y citar
+`docs/corpus/profesor/clase-individual.md`. Para volver al perfil anterior,
+selecciona `fotografia` en el archivo y repite el comando.
+
+En modo real, prepara el índice una vez por perfil con
+`docker compose run --rm --no-deps api python indexar_corpus.py indexar`.
+Esta operación consume embeddings. Si el índice ya existe, usa
+`verificar` para revisarlo. El profesor guarda su colección dentro de
+`vectorstore/profesor/` en el volumen persistente.
+
 ### 6. Verificación y límites
 
 Se comprobó el arranque de ambos servicios en estado `healthy`.

@@ -102,3 +102,21 @@ Después recargué la página y escribí «y cuanto dura?» como primera
 pregunta. El asistente pidió que identificara el servicio y mostró la
 respuesta sin fuentes. La sesión nueva había empezado sin el referente
 de la anterior.
+
+## Segundo perfil en modo simulado
+
+El 9 de diciembre de 2026 inicié Compose con el perfil `profesor` y el
+RAG simulado. Desde el navegador pregunté «¿Cuánto dura la clase
+individual?». La respuesta indicó 60 minutos y $20.000 CLP, y citó
+`docs/corpus/profesor/clase-individual.md`.
+
+## Segundo perfil en modo real
+
+El mismo día indexé los cinco documentos del profesor y reabrí el índice
+desde el contenedor de la API. El verificador encontró cinco fragmentos,
+todos con fuentes en `docs/corpus/profesor/`, sin recalcular embeddings.
+
+Con el perfil `profesor` en modo real, pregunté desde el navegador
+«¿Cuánto dura la clase individual?». El asistente respondió «La clase
+individual dura 60 minutos [1].» y citó
+`docs/corpus/profesor/clase-individual.md`.
