@@ -7,11 +7,10 @@ recupera fragmentos relevantes y genera respuestas con fuentes citadas.
 Incluye medición de tiempos y consumo, logging estructurado, filtrado
 de documentos sospechosos y aprobación humana de versiones del prompt.
 
-La fotografía es el caso de demostración. Los servicios, precios
-y condiciones utilizados son datos de ejemplo.
-
-La aplicación no consulta disponibilidad real ni registra, envía,
-modifica, cancela o confirma reservas.
+La demostración usa dos perfiles, fotografía y profesor particular,
+con servicios, precios y horarios ficticios. Los horarios y las solicitudes
+se guardan en SQLite. El profesional puede aprobar o rechazar una solicitud
+con su clave.
 
 ## Aplicación con Docker Compose — Core 38
 
@@ -191,8 +190,8 @@ citados. La página envía el mismo `session_id` en cada consulta para
 que la API recuerde el servicio mencionado. Al recargar la página
 o abrir otra pestaña se inicia una conversación nueva.
 
-La aplicación no consulta disponibilidad ni registra, envía, modifica,
-cancela o confirma reservas.
+Desde el chat también se pueden consultar horarios y registrar solicitudes
+pendientes. Sigue los formatos de la sección [Uso de la agenda](#uso-de-la-agenda).
 
 La captura de `docker compose ps` acredita el estado de los contenedores.
 El [registro de ejecución](docs/registro_ejecucion.md) documenta 14
@@ -311,14 +310,42 @@ También se comprobaron desde /docs dos consultas reales:
 precio y duración de la sesión familiar, y una pregunta sobre
 una dirección ausente del corpus.
 
-### Alcance actual
+### Uso de la agenda
 
-El endpoint /consultas ejecuta consultas directas al RAG.
-Todavía no incorpora la memoria del agente documental.
+Con el perfil `profesor` en una agenda nueva, escribe en el chat:
 
-La API no consulta disponibilidad ni registra o confirma reservas.
-La API incorpora validación de entradas y errores uniformes.
-Su verificación está documentada en la sección del Bloque 36.
+```text
+Disponibilidad: Clase individual | 2026-12-10
+```
+
+Si la respuesta ofrece las 10:00, puedes enviar una solicitud con
+un contacto ficticio:
+
+```text
+Solicitar hora: Clase individual | 2026-12-10 | 10:00 | demo@example.invalid
+```
+
+Guarda el identificador que responde el chat. En Docker, antepone `http://localhost:8088/api` a las rutas de esta
+tabla para consultar y resolver la solicitud:
+
+| Operación | Ruta de la API | Resultado |
+|---|---|---|
+| Consultar horarios | `GET /disponibilidad` con `servicio` y `fecha` | Horarios libres. |
+| Registrar una solicitud | `POST /solicitudes` con servicio, fecha, hora y contacto | Identificador y estado `pendiente`. |
+| Ver el estado | `GET /solicitudes/{identificador}` | Estado guardado, sin el contacto. |
+| Tomar la decisión | `POST /solicitudes/{identificador}/decision` con `{"decision":"aprobar"}` o `{"decision":"rechazar"}` | Estado `confirmada` o `rechazada`. |
+
+Para decidir, configura `CLAVE_PROFESIONAL` en tu `.env` local antes
+de levantar la API y envía ese valor en el encabezado
+`X-Clave-Profesional`. Mientras la solicitud esté pendiente o si se
+rechaza, el horario queda libre. Al aprobarla, el horario desaparece de
+la disponibilidad. Si el cupo ya está reservado, la API devuelve
+HTTP 409.
+
+Compose conserva la base de agenda del perfil en el volumen que monta
+en `/app/.local`. Las pruebas de concurrencia están en
+`tests/test_agenda.py` y la comprobación en Docker está en el
+[registro de ejecución](docs/registro_ejecucion.md).
 
 ## Ejecutar el RAG — Gate 2
 
