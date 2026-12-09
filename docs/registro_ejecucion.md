@@ -82,3 +82,13 @@ la generación. La traza disponible no identifica su causa exacta.
 
 Esta comprobación cubre las consultas documentales desde el navegador.
 Queda pendiente la validación del flujo de reserva.
+
+## Seguimiento de una consulta desde el navegador
+
+El 9 de diciembre de 2026 probé el criterio CA-08 de la ficha funcional
+en modo simulado, con la versión `eb985d1`.
+
+| Prueba | Resultado observado |
+|---|---|
+| Pregunté por el precio del retrato profesional y, en la misma pestaña, escribí «¿Y cuánto dura?». | Respondió que el retrato cuesta $35.000 CLP y dura 45 minutos. Citó `docs/corpus/retrato-profesional.md`. |
+| Recargué la página y volví a escribir «¿Y cuánto dura?» como primera pregunta. | Respondió «¿Por cuál servicio estás consultando?» y dejó vacía la lista de fuentes. |
