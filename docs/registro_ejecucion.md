@@ -120,3 +120,16 @@ Con el perfil `profesor` en modo real, pregunté desde el navegador
 «¿Cuánto dura la clase individual?». El asistente respondió «La clase
 individual dura 60 minutos [1].» y citó
 `docs/corpus/profesor/clase-individual.md`.
+
+## Persistencia de una solicitud tras reiniciar la API
+
+El 9 de diciembre de 2026, con el perfil profesor y el RAG simulado,
+solicité una Clase individual para el 10 de diciembre a las 10:00
+desde la API publicada por Nginx. FastAPI respondió HTTP 201 y devolvió
+el identificador `fa2c9015e9204e9e938dd8c2b3699ef8` con estado
+`pendiente`.
+
+Reinicié la API con `docker compose restart api` y consulté el mismo
+identificador. La respuesta fue HTTP 200 y conservó el servicio, la
+fecha, la hora y el estado pendiente. Esta prueba cubre CA-04 en el
+commit `d810775`.
