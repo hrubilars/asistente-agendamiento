@@ -92,3 +92,13 @@ en modo simulado, con la versión `eb985d1`.
 |---|---|
 | Pregunté por el precio del retrato profesional y, en la misma pestaña, escribí «¿Y cuánto dura?». | Respondió que el retrato cuesta $35.000 CLP y dura 45 minutos. Citó `docs/corpus/retrato-profesional.md`. |
 | Recargué la página y volví a escribir «¿Y cuánto dura?» como primera pregunta. | Respondió «¿Por cuál servicio estás consultando?» y dejó vacía la lista de fuentes. |
+
+Ese mismo día repetí la prueba desde el navegador en modo real, con la
+versión `c9bd010`. En la conversación sobre el retrato profesional,
+pregunté «¿Y cuánto dura?». El asistente respondió «El retrato profesional
+dura 45 minutos [1].» y citó `docs/corpus/retrato-profesional.md`.
+
+Después recargué la página y escribí «y cuanto dura?» como primera
+pregunta. El asistente pidió que identificara el servicio y mostró la
+respuesta sin fuentes. La sesión nueva había empezado sin el referente
+de la anterior.
