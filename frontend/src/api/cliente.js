@@ -26,7 +26,7 @@ export async function obtenerSalud() {
 }
 
 // Envía una pregunta y devuelve la respuesta documental del backend.
-export async function consultarAsistente(pregunta) {
+export async function consultarAsistente(pregunta, idSesion) {
   // Eliminamos espacios exteriores antes de validar y enviar.
   const texto = pregunta.trim()
 
@@ -42,8 +42,8 @@ export async function consultarAsistente(pregunta) {
       headers: {
         'Content-Type': 'application/json',
       },
-      // Convertimos el objeto de JavaScript en el JSON que espera FastAPI.
-      body: JSON.stringify({ pregunta: texto }),
+      // FastAPI usa session_id para recordar el servicio entre consultas.
+      body: JSON.stringify({ pregunta: texto, session_id: idSesion }),
 
       // La búsqueda y la generación tardan más que comprobar /salud.
       // Este límite detiene la espera del navegador; no garantiza

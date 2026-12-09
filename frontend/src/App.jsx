@@ -9,6 +9,10 @@ const MENSAJES = {
 }
 
 function App() {
+  // Todas las preguntas de esta página comparten un identificador.
+  // Recargar o abrir otra pestaña inicia una conversación nueva.
+  const [idSesion] = useState(() => crypto.randomUUID())
+
   // Cada estado representa una parte de lo que vemos en pantalla.
   const [estado, setEstado] = useState('comprobando')
     // Se obtiene del backend: no lo deducimos del texto de la respuesta.
@@ -54,7 +58,7 @@ function App() {
     setResultado(null)
 
     try {
-      const datos = await consultarAsistente(pregunta)
+      const datos = await consultarAsistente(pregunta, idSesion)
       setResultado(datos)
     } catch (fallo) {
       setError(fallo.message)
@@ -125,7 +129,8 @@ function App() {
 
           <p id="ayuda-pregunta" className="nota">
             Entre 3 y 500 caracteres. {longitud}/500.
-            Cada consulta se procesa de forma independiente.
+            Puedes hacer preguntas sobre el último servicio mencionado.
+            Recarga la página para iniciar otra conversación.
           </p>
 
           {/* Bloqueamos otro envío mientras esperamos la respuesta. */}
