@@ -1,14 +1,17 @@
 """Expone el asistente documental mediante una API HTTP."""
 
-from fastapi import FastAPI
+from datetime import date
+from typing import Annotated
 
-from servicio import logica
-from servicio.esquemas import Consulta, Respuesta
+from fastapi import FastAPI, HTTPException, Query
+
+from servicio import agenda, logica
 
 from servicio.errores import registrar
 
 from servicio.esquemas import (
     Consulta,
+    Disponibilidad,
     ErrorRespuesta,
     ErrorValidacion,
     Respuesta,
@@ -23,7 +26,7 @@ app = FastAPI(
     description=(
         "Responde consultas sobre servicios y políticas "
         "utilizando documentos y fuentes citadas. "
-        "Esta versión no consulta disponibilidad ni gestiona reservas."
+        "También permite consultar horarios disponibles."
     ),
         # Estos errores pueden producirse al llamar rutas inexistentes
     # o utilizar un método que la ruta no admite.
@@ -87,3 +90,23 @@ def consultar(consulta: Consulta):
     else:
         texto, fuentes = logica.responder(consulta.pregunta, consulta.session_id)
     return Respuesta(respuesta=texto, fuentes=fuentes)
+
+
+@app.get(
+    "/disponibilidad",
+    response_model=Disponibilidad,
+    tags=["agenda"],
+    summary="Consultar horarios disponibles",
+    responses={422: {"model": ErrorValidacion}},
+)
+def consultar_disponibilidad(
+    servicio: Annotated[str, Query(min_length=1, max_length=128)],
+    fecha: date,
+):
+    """Consulta la agenda del perfil activo para una fecha."""
+    resultado = agenda.horarios_disponibles(servicio, fecha)
+    if resultado is None:
+        raise HTTPException(status_code=404)
+
+    nombre, horarios = resultado
+    return Disponibilidad(servicio=nombre, fecha=fecha, horarios=horarios)

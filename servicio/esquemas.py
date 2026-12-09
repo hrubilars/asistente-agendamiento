@@ -1,3 +1,5 @@
+from datetime import date, time
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -86,3 +88,11 @@ class ErrorValidacion(ErrorRespuesta):
     campos: list[CampoInvalido] = Field(
         description="Lista de campos que no superaron la validación.",
     )
+
+
+class Disponibilidad(BaseModel):
+    """Horarios libres de un servicio en la fecha solicitada."""
+
+    servicio: str
+    fecha: date
+    horarios: list[time]
