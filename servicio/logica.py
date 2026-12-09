@@ -1,6 +1,8 @@
 """Conecta la API con el RAG real o con componentes de prueba."""
 
 import os
+import re
+from collections import OrderedDict
 from threading import Lock
 
 from dotenv import load_dotenv
@@ -11,7 +13,8 @@ from indexar_corpus import INDICE, RAIZ
 from logging_rag import configurar_logger
 from recuperar_corpus import abrir_indice
 from registro_rag import registrar_consulta
-from seguridad_rag import validar_pregunta_segura
+from seguridad_rag import normalizar_para_revision, validar_pregunta_segura
+from src.consumir_gemini import cargar_datos_profesional
 
 
 # Estos recursos se preparan una sola vez por proceso.
@@ -86,9 +89,57 @@ def obtener_recursos():
         return _recursos
 
 
-def responder(pregunta):
+# Para el seguimiento documental basta recordar el servicio mencionado.
+# Los precios y duraciones siempre se vuelven a consultar en el corpus.
+_servicios_por_sesion = OrderedDict()
+_bloqueo_sesiones = Lock()
+_MAX_SESIONES = 256
+
+
+def pregunta_con_contexto(pregunta, session_id):
+    """Completa una pregunta de seguimiento con el servicio de esa sesión."""
+    consulta = normalizar_para_revision(pregunta)
+    nombres = [
+        servicio["nombre"] for servicio in cargar_datos_profesional()["servicios"]
+        if re.search(r"\b" + re.escape(normalizar_para_revision(servicio["nombre"])) + r"\b", consulta)
+    ]
+
+    with _bloqueo_sesiones:
+        if nombres:
+            # Si el cliente compara dos servicios, el siguiente «ese servicio»
+            # es ambiguo. Quitamos el referente anterior para pedir aclaración.
+            _servicios_por_sesion.pop(session_id, None)
+            if len(nombres) == 1:
+                _servicios_por_sesion[session_id] = nombres[0]
+                if len(_servicios_por_sesion) > _MAX_SESIONES:
+                    _servicios_por_sesion.popitem(last=False)
+            return pregunta
+
+        # Una pregunta con tema propio se envía tal como llegó. Únicamente
+        # añadimos contexto si hay una referencia o una pregunta breve implícita.
+        seguimiento = re.search(r"\b(?:ese|este|dicho) servicio\b", consulta)
+        breve = consulta.strip("¿?¡!. ")
+        if not seguimiento and not re.fullmatch(
+            r"(?:y[ ¿]+)?(?:cuanto dura|cuanto cuesta|que precio tiene)", breve
+        ):
+            return pregunta
+
+        servicio = _servicios_por_sesion.get(session_id)
+        if servicio is None:
+            return None
+
+        _servicios_por_sesion.move_to_end(session_id)
+        return f"{pregunta} (Servicio consultado: {servicio})."
+
+
+def responder(pregunta, session_id=None):
     """Ejecuta el mismo flujo RAG con los recursos seleccionados."""
     pregunta = validar_pregunta_segura(pregunta)
+    if session_id is not None:
+        pregunta = pregunta_con_contexto(pregunta, session_id)
+        if pregunta is None:
+            return "¿Por cuál servicio estás consultando?", []
+
     almacen, modelo = obtener_recursos()
 
     # No atribuimos las respuestas simuladas al modelo de Gemini.

@@ -82,5 +82,8 @@ def consultar(consulta: Consulta):
     """Devuelve una respuesta documental y las fuentes que cita."""
     # FastAPI convierte el JSON recibido en una instancia de Consulta.
     # La lógica existente se encarga de recuperar y generar la respuesta.
-    texto, fuentes = logica.responder(consulta.pregunta)
+    if consulta.session_id is None:
+        texto, fuentes = logica.responder(consulta.pregunta)
+    else:
+        texto, fuentes = logica.responder(consulta.pregunta, consulta.session_id)
     return Respuesta(respuesta=texto, fuentes=fuentes)

@@ -21,6 +21,15 @@ class Consulta(BaseModel):
             "¿Cuánto cuesta la sesión familiar y cuánto dura?"
         ],
     )
+    # Dos clientes pueden preguntar por servicios distintos al mismo tiempo.
+    # El identificador permite asociar cada seguimiento con su conversación.
+    # Es opcional porque la interfaz actual también envía preguntas sueltas.
+    session_id: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+        description="Identificador que el cliente reutiliza durante una conversación.",
+    )
 
 
 class Respuesta(BaseModel):
