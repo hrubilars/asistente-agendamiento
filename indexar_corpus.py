@@ -1,6 +1,5 @@
 import argparse
 import os
-from pathlib import Path
 
 from hashlib import sha256
 
@@ -9,10 +8,9 @@ from langchain_chroma import Chroma
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
-RAIZ = Path(__file__).resolve().parent
-CORPUS = RAIZ / "docs" / "corpus"
-INDICE = RAIZ / "vectorstore"
-COLECCION = "fotografia"
+from src.perfil import CORPUS, INDICE, PERFIL, RAIZ
+
+COLECCION = PERFIL
 MODELO_EMBEDDINGS = "models/gemini-embedding-001"
 
 
@@ -63,7 +61,11 @@ def indexar():
 
         # Si contiene otros archivos, nos detenemos para revisarlos
         # antes de intentar crear un índice sobre ellos.
-        if any(INDICE.iterdir()):
+        # El profesor puede tener ya su índice dentro del volumen compartido.
+        if any(
+            not (PERFIL == "fotografia" and ruta.name == "profesor" and ruta.is_dir())
+            for ruta in INDICE.iterdir()
+        ):
             raise ValueError(
                 "vectorstore contiene archivos, pero no un índice reconocido. "
                 "Revisa su contenido antes de continuar."

@@ -9,7 +9,7 @@ from indexar_corpus import COLECCION, INDICE, MODELO_EMBEDDINGS, RAIZ
 
 
 def abrir_indice(clave):
-    """Abre la colección de fotografía que ya guardamos en Chroma."""
+    """Abre la colección del perfil activo que ya guardamos en Chroma."""
     # Usamos el mismo modelo que al indexar para que los vectores
     # de la pregunta y de los documentos sean comparables.
     embeddings = GoogleGenerativeAIEmbeddings(

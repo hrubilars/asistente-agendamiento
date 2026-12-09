@@ -5,14 +5,19 @@ from dotenv import load_dotenv
 
 # IMPORTACIONES ESPECIFICAS
 import json
-from pathlib import Path
 # IMPORTACIONES ESPECIFICAS
+
+# Este cliente también se ejecuta directamente en los ejercicios del curso.
+if __package__:
+    from .perfil import CATALOGO
+else:
+    from perfil import CATALOGO
 
 load_dotenv()
 
 # FUNCIONES NUEVAS PARA TRABAJAR CON PROFESIONAL Y CONSULTA
 def cargar_datos_profesional():
-    ruta = Path(__file__).resolve().parent / "datos_profesional.json"
+    ruta = CATALOGO
 
     try:
         with ruta.open("r", encoding="utf-8") as archivo:

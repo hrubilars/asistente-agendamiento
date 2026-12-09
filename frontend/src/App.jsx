@@ -110,7 +110,7 @@ function App() {
         </div>
 
         <p className="nota">
-          Ejemplo actual: servicios de fotografía. Esta versión no
+          Esta versión no
           consulta disponibilidad ni registra o confirma reservas.
         </p>
 
@@ -150,7 +150,7 @@ function App() {
             id="pregunta"
             value={pregunta}
             onChange={(evento) => setPregunta(evento.target.value)}
-            placeholder="¿Cuánto cuesta la sesión familiar y cuánto dura?"
+            placeholder="¿Qué servicios ofrece el profesional?"
             rows={4}
             maxLength={500}
             required

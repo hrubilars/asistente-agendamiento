@@ -10,6 +10,7 @@ from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 
 from responder_corpus import SIN_INFORMACION
+from src.perfil import CORPUS, PERFIL, RAIZ
 
 
 def normalizar(texto):
@@ -68,6 +69,29 @@ EJEMPLOS = [
 class AlmacenSimulado:
     """Ofrece el método que utiliza nuestro recuperador real."""
 
+    def __init__(self):
+        self.ejemplos = EJEMPLOS
+        if PERFIL == "profesor":
+            # Cada término localiza un documento del profesor. Así el simulador
+            # devuelve las mismas fuentes que se indexan en el modo real.
+            temas = {
+                "clase-individual": ("clase individual",),
+                "modalidad": ("modalidad", "presencial", "en linea"),
+                "pagos": ("pago", "pagar"),
+                "cancelaciones": ("cancel",),
+                "agendamiento": ("solicitud", "agendar", "reserva"),
+            }
+            self.ejemplos = []
+            for tema, palabras in temas.items():
+                archivo = CORPUS / f"{tema}.md"
+                _, _, texto = archivo.read_text(encoding="utf-8").partition("\n")
+                self.ejemplos.append({
+                    "id": f"simulado-{tema}",
+                    "palabras": palabras,
+                    "texto": texto.strip(),
+                    "fuente": archivo.relative_to(RAIZ).as_posix(),
+                })
+
     def similarity_search(self, pregunta, k=2):
         consulta = normalizar(pregunta)
         documentos = []
@@ -83,12 +107,13 @@ class AlmacenSimulado:
             )
         )
 
-        for ejemplo in EJEMPLOS:
+        for ejemplo in self.ejemplos:
             # En una consulta general seleccionamos los servicios,
             # sin incorporar automáticamente políticas.
             es_servicio = ejemplo["id"] in {
                 "simulado-familiar",
                 "simulado-retrato",
+                "simulado-clase-individual",
             }
 
             coincide = any(

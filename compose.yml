@@ -18,6 +18,7 @@ services:
     # El archivo adicional de pruebas cambiará este valor expresamente.
     environment:
       RAG_MODO: real
+      PERFIL_PROFESIONAL: ${PERFIL_PROFESIONAL:-fotografia}
 
     volumes:
       # Reutilizamos el índice que ya construimos y verificamos.
