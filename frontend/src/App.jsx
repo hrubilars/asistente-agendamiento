@@ -19,7 +19,7 @@ function App() {
   const [modo, setModo] = useState(null)
   const [pregunta, setPregunta] = useState('')
   const [consultando, setConsultando] = useState(false)
-  const [resultado, setResultado] = useState(null)
+  const [turnos, setTurnos] = useState([])
   const [error, setError] = useState('')
 
   // Comprobamos la conexión cuando se monta el componente.
@@ -55,11 +55,14 @@ function App() {
 
     setConsultando(true)
     setError('')
-    setResultado(null)
+    const texto = pregunta.trim()
 
     try {
-      const datos = await consultarAsistente(pregunta, idSesion)
-      setResultado(datos)
+      const datos = await consultarAsistente(texto, idSesion)
+      // Cada respuesta conserva las fuentes que respaldan ese turno.
+      // Si falla la petición, la pregunta queda escrita para reintentar.
+      setTurnos((anteriores) => [...anteriores, { pregunta: texto, ...datos }])
+      setPregunta('')
     } catch (fallo) {
       setError(fallo.message)
     } finally {
@@ -111,6 +114,34 @@ function App() {
           consulta disponibilidad ni registra o confirma reservas.
         </p>
 
+        <div role="log" aria-label="Conversación">
+          {turnos.map((turno, indiceTurno) => (
+            <section key={indiceTurno} className="resultado">
+              <h2>Tu pregunta</h2>
+              <p className="texto-respuesta">{turno.pregunta}</p>
+              <h3>Respuesta</h3>
+
+              {/* React muestra texto sin interpretarlo como código HTML. */}
+              <p className="texto-respuesta">{turno.respuesta}</p>
+
+              {turno.fuentes.length > 0 ? (
+                <>
+                  <h3>Documentos citados</h3>
+                  <ul className="fuentes">
+                    {turno.fuentes.map((fuente, indice) => (
+                      <li key={`${fuente}-${indice}`}>{fuente}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                <p className="nota">
+                  Esta respuesta no incluye fuentes citadas.
+                </p>
+              )}
+            </section>
+          ))}
+        </div>
+
         <form onSubmit={enviarConsulta} className="formulario">
           <label htmlFor="pregunta">¿Qué necesitas saber?</label>
 
@@ -157,29 +188,6 @@ function App() {
             </p>
           )}
 
-          {resultado && (
-            <section className="resultado" aria-labelledby="titulo-respuesta">
-              <h2 id="titulo-respuesta">Respuesta</h2>
-
-              {/* React muestra texto sin interpretarlo como código HTML. */}
-              <p className="texto-respuesta">{resultado.respuesta}</p>
-
-              {resultado.fuentes.length > 0 ? (
-                <>
-                  <h3>Documentos citados</h3>
-                  <ul className="fuentes">
-                    {resultado.fuentes.map((fuente, indice) => (
-                      <li key={`${fuente}-${indice}`}>{fuente}</li>
-                    ))}
-                  </ul>
-                </>
-              ) : (
-                <p className="nota">
-                  Esta respuesta no incluye fuentes citadas.
-                </p>
-              )}
-            </section>
-          )}
         </div>
       </section>
     </main>
