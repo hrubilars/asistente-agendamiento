@@ -150,3 +150,14 @@ perfil profesor y el RAG simulado.
   a las 12:00 en SQLite y creé una segunda solicitud. Después de
   rechazarla, la consulta devolvió HTTP 200 con estado `rechazada`
   y la agenda siguió mostrando las 12:00 como disponibles.
+
+## Agenda desde el chat
+
+El 9 de diciembre de 2026 probé el commit `d774874` en Docker con el
+perfil profesor en modo simulado. Desde el chat consulté la disponibilidad
+de Clase individual para el 10 de diciembre. El asistente mostró el cupo
+libre de las 12:00 y omitió el de las 10:00, reservado en la prueba anterior.
+
+Luego pedí el cupo de las 12:00 con un contacto ficticio. El chat devolvió
+el identificador `e297f4243d734d998d79a13b8aff4568` y el estado
+`pendiente de confirmación del profesional`.
