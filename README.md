@@ -163,8 +163,9 @@ La imagen del backend utiliza un usuario sin privilegios y el
 frontend se ejecuta con el usuario `nginx`.
 
 La interfaz permite enviar consultas y mostrar respuestas y documentos
-citados. Las preguntas se procesan de forma independiente: esta entrada
-HTTP todavía no utiliza la memoria del agente documental.
+citados. La página envía el mismo `session_id` en cada consulta para
+que la API recuerde el servicio mencionado. Al recargar la página
+o abrir otra pestaña se inicia una conversación nueva.
 
 La aplicación no consulta disponibilidad ni registra, envía, modifica,
 cancela o confirma reservas.
