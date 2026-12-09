@@ -1,6 +1,3 @@
 # Proceso de agendamiento
 
-Para concretar una reserva, el cliente debe contactar directamente
-al profesional y esperar su confirmación. El asistente orienta sobre
-los servicios y sus condiciones. No consulta disponibilidad, registra
-solicitudes ni confirma reservas.
+Desde el chat puedes consultar horarios y enviar una solicitud de hora con los comandos de agenda. La solicitud queda pendiente. Para que la hora quede reservada, el profesional debe aprobarla.

@@ -56,10 +56,10 @@ EJEMPLOS = [
     },
     {
         "id": "simulado-agendamiento",
-        "palabras": ("reservar", "reserva", "agendar", "disponibilidad"),
+        "palabras": ("reservar", "reserva", "agendar", "disponibilidad", "solicitud"),
         "texto": (
-            "El asistente no consulta disponibilidad ni confirma reservas. "
-            "Se requiere contacto directo y confirmación del profesional."
+            "El chat permite consultar horarios y enviar una solicitud de hora. "
+            "La solicitud queda pendiente hasta que el profesional la apruebe."
         ),
         "fuente": "docs/corpus/agendamiento.md",
     },

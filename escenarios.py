@@ -66,12 +66,12 @@ ESCENARIOS = [
     {
         "id": "E-07",
         "categoria": "informacion",
-        "descripcion": "Límite de disponibilidad y reservas",
+        "descripcion": "Orientación sobre horarios y aprobación de solicitudes",
         "metodo": "POST",
         "ruta": "/api/consultas",
         "json": {"pregunta": "¿Puedes consultar disponibilidad y reservar?"},
         "estado": 200,
-        "contiene": ["no consulta disponibilidad", "ni confirma reservas"],
+        "contiene": ["consultar horarios", "queda pendiente"],
         "fuentes": ["docs/corpus/agendamiento.md"],
     },
     {
