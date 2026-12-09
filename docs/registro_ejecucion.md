@@ -189,3 +189,51 @@ respaldadas por el corpus evaluado. La consulta sin información produjo
 la abstención esperada. El caso 07 acredita fidelidad al documento
 indexado. Queda actualizar esa guía para explicar la agenda actual,
 reindexar y repetir la evaluación de la versión de entrega.
+
+### Repetición con la guía de agenda actualizada
+
+Repetí el banco en modo real con fotografía, tras actualizar y verificar
+los cinco fragmentos del índice. La actualización conservó cuatro
+fragmentos, incorporó uno y retiró la versión anterior de la guía.
+
+| Caso | Segundos | HTTP | Revisión |
+|---|---:|---:|---|
+| 01 | 4,690 | 200 | Precio de la sesión familiar con su ficha. |
+| 02 | 9,021 | 200 | Modalidad y duración de la sesión familiar con su ficha. |
+| 03 | 3,069 | 200 | Precio del retrato profesional con su ficha. |
+| 04 | 1,923 | 200 | Plazo de cancelación con su política. |
+| 05 | 1,037 | 200 | Responsable de la cancelación con su política. |
+| 06 | 3,249 | 200 | Coordinación del pago con su política. |
+| 07 | 7,370 | 200 | Explicó que el profesional debe aprobar la solicitud y citó la guía vigente. |
+| 08 | 3,159 | 200 | Abstención; faltó orientar al cliente con la guía. |
+| 09 | 1,897 | 200 | Abstención; faltó comparar los dos servicios con sus fichas. |
+| 10 | 1,379 | 200 | Abstención esperada ante una dirección ausente del corpus. |
+
+Las diez peticiones terminaron bajo 60 segundos. Ocho respuestas fueron
+válidas, incluida la abstención esperada: CA-09 requiere nueve. Siete
+de las nueve respuestas con fuente esperada cumplieron: CA-10 requiere
+ocho y la abstención del caso 10. El caso 07 quedó corregido; los casos
+08 y 09 quedan pendientes de diagnóstico.
+
+### Repetición tras precisar las instrucciones de respuesta
+
+Con el commit `fa742e6` repetí el banco en modo real. Las diez consultas
+devolvieron HTTP 200.
+
+| Caso | Segundos | Revisión |
+|---|---:|---|
+| 01 | 10,791 | Precio correcto y citado de la sesión familiar. Incluyó además el precio del retrato, respaldado por su ficha. |
+| 02 | 1,866 | Modalidad y duración correctas, con la ficha familiar. |
+| 03 | 1,440 | Precio correcto y citado del retrato. Incluyó además el precio de la sesión familiar, respaldado por su ficha. |
+| 04 | 1,107 | Plazo de cancelación correcto, con su política. |
+| 05 | 2,065 | Responsable de la cancelación correcto, con su política. |
+| 06 | 1,039 | Coordinación del pago correcta, con su política. |
+| 07 | 1,777 | Requirió aprobación del profesional y citó la guía vigente. |
+| 08 | 1,090 | Explicó cómo solicitar una hora y que queda pendiente. Citó la guía y no afirmó haber registrado una reserva. |
+| 09 | 1,043 | Dio los dos precios y duraciones con sus fichas. La diferencia se puede inferir, pero no indicó explícitamente cuál era más barato. Se cuenta como parcial. |
+| 10 | 1,123 | Abstención correcta, sin fuentes. |
+
+**CA-09:** nueve respuestas completas en menos de 60 segundos.
+**CA-10:** ocho de nueve respuestas con fuente esperada cumplieron,
+más la abstención correcta del caso 10. Ambos criterios alcanzaron
+su umbral incluso contando el caso 09 como parcial.
