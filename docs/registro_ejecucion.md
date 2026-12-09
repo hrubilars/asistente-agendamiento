@@ -133,3 +133,20 @@ Reinicié la API con `docker compose restart api` y consulté el mismo
 identificador. La respuesta fue HTTP 200 y conservó el servicio, la
 fecha, la hora y el estado pendiente. Esta prueba cubre CA-04 en el
 commit `d810775`.
+
+## Decisión del profesional y disponibilidad
+
+El 9 de diciembre de 2026 probé el commit `a0cf716` en Docker con el
+perfil profesor y el RAG simulado.
+
+- **CA-07.** Intenté aprobar la solicitud de las 10:00 sin la clave.
+  La API respondió HTTP 403 y la consulta posterior devolvió el estado
+  `pendiente`.
+- **CA-03.** Aprobé la solicitud con la clave del profesional. La API
+  respondió HTTP 200 con estado `confirmada`. Al consultar el 10 de
+  diciembre, el cupo de las 10:00 había desaparecido.
+- **CA-06.** Reinicié la API y comprobé que la solicitud de las 10:00
+  seguía confirmada. Para probar el rechazo agregué un cupo de prueba
+  a las 12:00 en SQLite y creé una segunda solicitud. Después de
+  rechazarla, la consulta devolvió HTTP 200 con estado `rechazada`
+  y la agenda siguió mostrando las 12:00 como disponibles.
