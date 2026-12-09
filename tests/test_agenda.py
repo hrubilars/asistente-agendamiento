@@ -1,0 +1,128 @@
+"""Comprueba la integridad de las solicitudes mediante HTTP y SQLite."""
+
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from sqlite3 import connect
+from threading import Barrier
+
+import pytest
+from fastapi.testclient import TestClient
+
+from servicio import agenda
+from servicio.main import app
+
+
+DATOS = {
+    "servicio": "Clase individual",
+    "fecha": "2026-12-10",
+    "hora": "10:00",
+    "contacto": "demo@example.invalid",
+}
+CLAVE = {"X-Clave-Profesional": "clave-ficticia-de-prueba"}
+
+
+@pytest.fixture
+def cliente(monkeypatch, tmp_path):
+    """Cada escenario parte con un cupo libre en una base temporal."""
+    monkeypatch.setattr(agenda, "RUTA_AGENDA", tmp_path / "agenda.sqlite3")
+    monkeypatch.setattr(agenda, "cargar_datos_profesional", lambda: {
+        "servicios": [{
+            "nombre": DATOS["servicio"],
+            "horarios_demo": [{"fecha": DATOS["fecha"], "hora": DATOS["hora"]}],
+        }],
+    })
+    monkeypatch.setenv("CLAVE_PROFESIONAL", CLAVE["X-Clave-Profesional"])
+    with TestClient(app) as cliente_pruebas:
+        yield cliente_pruebas
+
+
+def crear_solicitud(cliente):
+    respuesta = cliente.post("/solicitudes", json=DATOS)
+    assert respuesta.status_code == 201
+    return respuesta.json()["id"]
+
+
+def decidir(cliente, identificador, decision, encabezados):
+    return cliente.post(
+        f"/solicitudes/{identificador}/decision",
+        json={"decision": decision},
+        headers=encabezados,
+    )
+
+
+def comprobar_reserva(cliente, reservada):
+    """Contrasta el estado guardado con la disponibilidad que ve el cliente."""
+    with closing(connect(agenda.RUTA_AGENDA)) as conexion:
+        confirmadas = conexion.execute(
+            "SELECT COUNT(*) FROM solicitudes WHERE estado = 'confirmada'"
+        ).fetchone()[0]
+        ocupado = conexion.execute("SELECT reservado FROM horarios").fetchone()[0]
+
+    assert confirmadas == ocupado == int(reservada)
+    respuesta = cliente.get("/disponibilidad", params={
+        "servicio": DATOS["servicio"], "fecha": DATOS["fecha"],
+    })
+    assert respuesta.status_code == 200
+    assert respuesta.json()["horarios"] == ([] if reservada else ["10:00:00"])
+
+
+@pytest.mark.parametrize(
+    ("decisiones", "estados", "codigos"),
+    [
+        ([], ("pendiente", "pendiente"), []),
+        ([(0, "aprobar", {})], ("pendiente", "pendiente"), [403]),
+        ([(0, "aprobar", {"X-Clave-Profesional": "incorrecta"})],
+         ("pendiente", "pendiente"), [403]),
+        ([(0, "aprobar", CLAVE)], ("confirmada", "pendiente"), [200]),
+        ([(0, "rechazar", CLAVE)], ("rechazada", "pendiente"), [200]),
+        ([(0, "aprobar", CLAVE), (0, "aprobar", CLAVE)],
+         ("confirmada", "pendiente"), [200, 200]),
+        ([(0, "aprobar", CLAVE), (1, "aprobar", CLAVE)],
+         ("confirmada", "pendiente"), [200, 409]),
+        ([(0, "rechazar", CLAVE), (0, "aprobar", CLAVE)],
+         ("rechazada", "pendiente"), [200, 409]),
+        ([(0, "aprobar", CLAVE), (0, "rechazar", CLAVE)],
+         ("confirmada", "pendiente"), [200, 409]),
+    ],
+    ids=[
+        "dos-pendientes", "sin-clave", "clave-incorrecta", "aprobar",
+        "rechazar", "aprobacion-repetida", "cupo-ya-confirmado",
+        "aprobar-rechazada", "rechazar-confirmada",
+    ],
+)
+def test_decisiones_de_agenda(cliente, decisiones, estados, codigos):
+    solicitudes = [crear_solicitud(cliente), crear_solicitud(cliente)]
+
+    for (indice, decision, encabezados), codigo in zip(decisiones, codigos):
+        respuesta = decidir(cliente, solicitudes[indice], decision, encabezados)
+        assert respuesta.status_code == codigo
+
+    for identificador, estado in zip(solicitudes, estados):
+        respuesta = cliente.get(f"/solicitudes/{identificador}")
+        assert respuesta.status_code == 200
+        assert respuesta.json()["estado"] == estado
+
+    comprobar_reserva(cliente, "confirmada" in estados)
+
+
+def test_aprobaciones_concurrentes_para_el_mismo_cupo(cliente):
+    solicitudes = [crear_solicitud(cliente), crear_solicitud(cliente)]
+    inicio = Barrier(2, timeout=5)
+
+    def aprobar(identificador):
+        # Los dos hilos salen juntos y la API abre una conexión por decisión.
+        inicio.wait()
+        return decidir(cliente, identificador, "aprobar", CLAVE).status_code
+
+    with ThreadPoolExecutor(max_workers=2) as ejecutor:
+        codigos = list(ejecutor.map(aprobar, solicitudes))
+
+    assert sorted(codigos) == [200, 409]
+    for identificador, codigo in zip(solicitudes, codigos):
+        respuesta = cliente.get(f"/solicitudes/{identificador}")
+        assert respuesta.status_code == 200
+        assert respuesta.json()["estado"] == (
+            "confirmada" if codigo == 200 else "pendiente"
+        )
+
+    comprobar_reserva(cliente, True)
