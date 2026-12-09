@@ -69,6 +69,11 @@ def construir_prompt():
             # Estos dos valores cambian con cada consulta:
             # la pregunta del cliente y los fragmentos devueltos por Chroma.
             "human",
+            # Esta pauta acompaña también a las versiones aprobadas del sistema.
+            "Formato: en una comparación, escribe una frase por servicio "
+            "y termina cada frase con la cita de su propio fragmento. "
+            "Si preguntan si puedes hacer una gestión, explica el procedimiento "
+            "que figure en los documentos, sin afirmar que ya la realizaste.\n\n"
             "Pregunta:\n{pregunta}\n\nFragmentos recuperados:\n{contexto}",
         ),
     ]).partial(sin_informacion=SIN_INFORMACION)
