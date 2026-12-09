@@ -6,6 +6,7 @@ from collections import OrderedDict
 from threading import Lock
 
 from dotenv import load_dotenv
+from pydantic import ValidationError
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 from cadena_asistente import MODELO
@@ -14,6 +15,7 @@ from logging_rag import configurar_logger
 from recuperar_corpus import abrir_indice
 from registro_rag import registrar_consulta
 from seguridad_rag import normalizar_para_revision, validar_pregunta_segura
+from servicio.herramientas_agenda import crear_herramientas_agenda
 from src.consumir_gemini import cargar_datos_profesional
 
 
@@ -132,9 +134,58 @@ def pregunta_con_contexto(pregunta, session_id):
         return f"{pregunta} (Servicio consultado: {servicio})."
 
 
+def responder_agenda(pregunta):
+    """Ejecuta comandos explícitos del chat con las herramientas de agenda."""
+    accion, separador, contenido = pregunta.partition(":")
+    accion = normalizar_para_revision(accion)
+    if not separador or accion not in {"disponibilidad", "solicitar hora"}:
+        return None
+
+    consultar, solicitar = crear_herramientas_agenda()
+    campos = [campo.strip() for campo in contenido.split("|")]
+
+    # Una solicitud cambia la base de datos. Exigimos una acción explícita
+    # y los cuatro datos, para que una pregunta informativa no cree una cita.
+    try:
+        if accion == "disponibilidad" and len(campos) == 2:
+            servicio, fecha = campos
+            resultado = consultar.invoke({"servicio": servicio, "fecha": fecha})
+        elif accion == "solicitar hora" and len(campos) == 4:
+            servicio, fecha, hora, contacto = campos
+            resultado = solicitar.invoke({
+                "servicio": servicio, "fecha": fecha,
+                "hora": hora, "contacto": contacto,
+            })
+        else:
+            raise ValueError
+    except (ValidationError, ValueError):
+        if accion == "disponibilidad":
+            return "Usa: Disponibilidad: servicio | AAAA-MM-DD"
+        return "Usa: Solicitar hora: servicio | AAAA-MM-DD | HH:MM | contacto"
+
+    if "error" in resultado:
+        return resultado["error"]
+
+    if accion == "disponibilidad":
+        horas = ", ".join(hora[:5] for hora in resultado["horarios"])
+        if not horas:
+            return "No hay horarios disponibles para ese servicio en esa fecha."
+        return f"Horarios disponibles para {resultado['servicio']}: {horas}."
+
+    return (
+        f"Solicitud {resultado['id']} registrada. "
+        "Estado: pendiente de confirmación del profesional."
+    )
+
+
 def responder(pregunta, session_id=None):
     """Ejecuta el mismo flujo RAG con los recursos seleccionados."""
     pregunta = validar_pregunta_segura(pregunta)
+    respuesta_agenda = responder_agenda(pregunta)
+    if respuesta_agenda is not None:
+        # La agenda consulta SQLite. Las citas se reservan para el RAG.
+        return respuesta_agenda, []
+
     if session_id is not None:
         pregunta = pregunta_con_contexto(pregunta, session_id)
         if pregunta is None:
