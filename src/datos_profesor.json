@@ -1,0 +1,17 @@
+{
+  "nombre": "Profesor particular de ejemplo",
+  "especialidad": "Clases particulares",
+  "servicios": [
+    {
+      "nombre": "Clase individual",
+      "duracion_minutos": 60,
+      "precio_clp": 20000
+    }
+  ],
+  "modalidad": "En línea",
+  "politicas": {
+    "cancelacion": "Coordinar la cancelación directamente con el profesor.",
+    "pago": "El pago se coordina directamente con el profesor.",
+    "agendamiento": "El profesor revisa cada solicitud antes de confirmar una hora."
+  }
+}
