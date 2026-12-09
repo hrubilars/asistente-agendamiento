@@ -112,3 +112,46 @@ def consultar_solicitud(identificador):
         ).fetchone()
 
     return dict(fila) if fila is not None else None
+
+
+def decidir_solicitud(identificador, decision):
+    """Aplica una decisión y devuelve el estado y el código HTTP."""
+    if not RUTA_AGENDA.is_file():
+        return None, 404
+
+    with closing(connect(RUTA_AGENDA)) as conexion, conexion:
+        # Tomamos el bloqueo de escritura antes de leer la solicitud.
+        # Así dos aprobaciones no pueden confirmar el mismo cupo.
+        conexion.execute("BEGIN IMMEDIATE")
+        preparar_solicitudes(conexion)
+        fila = conexion.execute(
+            "SELECT servicio, fecha, hora, estado FROM solicitudes WHERE id = ?",
+            (identificador,),
+        ).fetchone()
+        if fila is None:
+            return None, 404
+
+        servicio, fecha, hora, estado = fila
+        estado_final = "confirmada" if decision == "aprobar" else "rechazada"
+        # Una repetición de la misma decisión devuelve el estado ya guardado.
+        if estado != estado_final:
+            if estado != "pendiente":
+                return None, 409
+            if decision == "aprobar":
+                cambio = conexion.execute(
+                    """
+                    UPDATE horarios SET reservado = 1
+                    WHERE servicio = ? AND fecha = ? AND hora = ? AND reservado = 0
+                    """,
+                    (servicio, fecha, hora),
+                )
+                if cambio.rowcount != 1:
+                    return None, 409
+
+            # El cambio de cupo y el nuevo estado se guardan juntos.
+            conexion.execute(
+                "UPDATE solicitudes SET estado = ? WHERE id = ?",
+                (estado_final, identificador),
+            )
+
+    return consultar_solicitud(identificador), 200

@@ -1,9 +1,11 @@
 """Expone el asistente documental mediante una API HTTP."""
 
+import os
 from datetime import date
+from hmac import compare_digest
 from typing import Annotated
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 
 from servicio import agenda, logica
 
@@ -11,6 +13,7 @@ from servicio.errores import registrar
 
 from servicio.esquemas import (
     Consulta,
+    DecisionSolicitud,
     Disponibilidad,
     ErrorRespuesta,
     ErrorValidacion,
@@ -139,4 +142,35 @@ def ver_solicitud(identificador: str):
     resultado = agenda.consultar_solicitud(identificador)
     if resultado is None:
         raise HTTPException(status_code=404)
+    return resultado
+
+
+@app.post(
+    "/solicitudes/{identificador}/decision",
+    response_model=EstadoSolicitud,
+    tags=["agenda"],
+    responses={
+        403: {"model": ErrorRespuesta},
+        409: {"model": ErrorRespuesta},
+        422: {"model": ErrorValidacion},
+        503: {"model": ErrorRespuesta},
+    },
+)
+def resolver_solicitud(
+    identificador: str,
+    solicitud: DecisionSolicitud,
+    clave: Annotated[str | None, Header(alias="X-Clave-Profesional")] = None,
+):
+    """Aplica una decisión solo si el profesional presenta su clave."""
+    # La clave se configura fuera de Git. Una instancia sin clave
+    # puede recibir solicitudes, pero no autoriza decisiones.
+    clave_configurada = os.getenv("CLAVE_PROFESIONAL", "")
+    if not clave_configurada.strip():
+        raise HTTPException(status_code=503)
+    if clave is None or not compare_digest(clave.encode(), clave_configurada.encode()):
+        raise HTTPException(status_code=403)
+
+    resultado, codigo = agenda.decidir_solicitud(identificador, solicitud.decision)
+    if resultado is None:
+        raise HTTPException(status_code=codigo)
     return resultado

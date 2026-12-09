@@ -23,7 +23,7 @@ async def error_http(
         403: "No tienes permiso para realizar esta operación.",
         404: "No se encontró el recurso solicitado.",
         405: "El método no está permitido para esta ruta.",
-        409: "El horario solicitado no está disponible.",
+        409: "El horario no está disponible o la solicitud ya fue resuelta.",
         429: "Se alcanzó un límite de solicitudes.",
         503: "El servicio no está disponible temporalmente.",
     }

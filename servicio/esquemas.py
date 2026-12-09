@@ -1,4 +1,5 @@
 from datetime import date, time
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -125,3 +126,9 @@ class EstadoSolicitud(BaseModel):
     fecha: date
     hora: time
     estado: str
+
+
+class DecisionSolicitud(BaseModel):
+    """Decisión que puede tomar el profesional sobre una solicitud."""
+
+    decision: Literal["aprobar", "rechazar"]
