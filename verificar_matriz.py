@@ -4,13 +4,10 @@ La corrida vuelve a ejecutar los casos contra FastAPI en modo simulado.
 La trazabilidad se comprueba con los requisitos de la ficha del proyecto.
 """
 
-import os
 import re
 from pathlib import Path
 
-from fastapi.testclient import TestClient
-
-from ejecutar_matriz import ejecutar, huella
+from ejecutar_matriz import cliente_simulado, ejecutar, huella
 from matriz_pruebas import MATRIZ
 
 
@@ -156,10 +153,7 @@ def main():
         # Una matriz mal formada no siempre se puede ejecutar.
         return 1
 
-    os.environ["RAG_MODO"] = "simulado"
-    from servicio.main import app
-
-    with TestClient(app, raise_server_exceptions=False) as cliente:
+    with cliente_simulado() as cliente:
         resultados = ejecutar(cliente, MATRIZ)
 
     try:

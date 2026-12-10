@@ -5,11 +5,13 @@ FastAPI y muestra qué condiciones se cumplen y cuáles fallan.
 """
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from time import perf_counter
 
 from fastapi.testclient import TestClient
@@ -65,6 +67,8 @@ def ejecutar(cliente, matriz):
             peticion["metodo"],
             peticion["ruta"],
             json=peticion.get("json"),
+            params=peticion.get("params"),
+            headers=peticion.get("headers"),
         )
         duracion_ms = round((perf_counter() - inicio) * 1000)
         motivos = motivos_de_falla(caso["esperado"], respuesta)
@@ -127,8 +131,8 @@ def escribir_registro(resultados, matriz):
         f"Huella de la matriz: {huella(matriz)}",
         f"Escenarios: {aprobados} de {len(resultados)} cumplidos",
         "",
-        "Ejecuté la API en memoria con el RAG simulado. "
-        "Esta corrida cubre las consultas documentales y la validación de entrada.",
+        "Ejecuté la API en memoria con el perfil de profesor y el RAG simulado. "
+        "La agenda usa una base SQLite temporal que se elimina al terminar.",
         "",
         "| ID | Tipo | Escenario | Petición | Esperado | Cubre | Resultado | Hallazgo |",
         "|---|---|---|---|---|---|---|---|",
@@ -173,6 +177,48 @@ def escribir_registro(resultados, matriz):
     return ruta
 
 
+@contextmanager
+def cliente_simulado():
+    """Prepara un cliente aislado para ejecutar la matriz completa."""
+    # El perfil se lee al importar la aplicación y sus módulos de servicio.
+    # Se fija antes de esa importación para que las rutas y el simulador
+    # utilicen el mismo catálogo de profesor.
+    os.environ["PERFIL_PROFESIONAL"] = "profesor"
+    # Así las consultas usan el simulador y no dependen de Gemini ni de Chroma.
+    os.environ["RAG_MODO"] = "simulado"
+
+    # Importamos la API después de fijar el perfil y el modo para que los
+    # módulos reciban esa configuración desde su primera carga.
+    from servicio import agenda, logica
+    from servicio.main import app
+
+    # Conservamos las rutas originales porque se reemplazan temporalmente
+    # mientras corre la matriz y deben restaurarse al finalizar.
+    ruta_agenda_original = agenda.RUTA_AGENDA
+    raiz_registros_original = logica.RAIZ
+
+    # TemporaryDirectory elimina la base SQLite y los registros de prueba
+    # cuando termina el bloque, incluso si una petición provoca una excepción.
+    with TemporaryDirectory(prefix="matriz-gate3-") as carpeta:
+        # La matriz puede crear y confirmar solicitudes sin tocar la agenda
+        # que usa la aplicación fuera de esta comprobación.
+        agenda.RUTA_AGENDA = Path(carpeta) / "agenda.sqlite3"
+        # El logger escribe sus archivos bajo esta raíz temporal, no en el repo.
+        logica.RAIZ = Path(carpeta)
+
+        # Cada corrida comienza sin servicios recordados por otros casos.
+        logica._servicios_por_sesion.clear()
+        try:
+            with TestClient(app, raise_server_exceptions=False) as cliente:
+                yield cliente
+        finally:
+            # Limpiamos la memoria de sesión y devolvemos las rutas originales
+            # aunque haya fallado alguna comprobación de la matriz.
+            logica._servicios_por_sesion.clear()
+            agenda.RUTA_AGENDA = ruta_agenda_original
+            logica.RAIZ = raiz_registros_original
+
+
 def main():
     """Arranca FastAPI en modo simulado y ejecuta la matriz inicial."""
     parser = argparse.ArgumentParser(description=__doc__)
@@ -182,14 +228,9 @@ def main():
         help="Guarda el resultado en docs/matriz_pruebas.md.",
     )
     args = parser.parse_args()
-    # Seleccionamos el modo antes de cargar la aplicación. Así el proceso
-    # prepara el recuperador y el modelo simulados desde la primera consulta.
-    os.environ["RAG_MODO"] = "simulado"
-    from servicio.main import app
-
-    # Si el servicio devuelve un 500, queremos que quede como resultado
-    # del caso y que la matriz pueda seguir con las demás peticiones.
-    with TestClient(app, raise_server_exceptions=False) as cliente:
+    # Los errores 5xx quedan como resultado de los casos y no interrumpen
+    # la corrida; el cliente prepara RAG y SQLite temporales.
+    with cliente_simulado() as cliente:
         resultados = ejecutar(cliente, MATRIZ)
 
     aprobados = imprimir(resultados)
