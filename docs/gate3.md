@@ -1,6 +1,6 @@
 # Verificación del Gate 3
 
-Corrida del 10 de diciembre de 2026 sobre `7b2f05c` en la rama `gate-3`.
+Corrida del 10 de diciembre de 2026 sobre `5c43e12` en la rama `gate-3`.
 Se ejecutó el verificador con Docker y ensayo en frío.
 
 Estimación de preentrega basada en comprobaciones del repositorio.
@@ -14,18 +14,15 @@ Las comprobaciones de presencia solo acreditan que existe el archivo.
 | C4 · Backend FastAPI y Docker | servicio: PASA, api_md: PASA, dockerfile: PASA, compose: PASA | 15.00 |
 | C5 · QA, pruebas y evaluacion de calidad | pytest: PASA, matriz: PASA, parciales: PASA | 10.00 |
 | C6 · Seguridad, riesgos y trazabilidad | riesgos: PASA, secretos: PASA, registro: PASA | 10.00 |
-| C7 · Documentacion tecnica | readme: PASA, transferencia: PENDIENTE | 2.50 |
+| C7 · Documentacion tecnica | readme: PASA, transferencia: NO APLICA | 5.00 |
 | C8 · Demo y defensa tecnica | guion: PASA, demo: PASA, respaldo: PASA | 10.00 |
 
-Resultado original de la corrida automatizada: **97,50/100**, con umbral
-de 60/100. El cálculo original dejó la transferencia en pendiente.
+Puntaje técnico respaldado por los controles aplicables: **100/100**.
 
-La profesora confirmó que la revisión cruzada por otra persona está
-exenta. Al aplicar ese criterio a la evidencia de esta corrida, C7 queda
-en **5/5** por el README aprobado y el puntaje técnico recalculado es
-**100/100**. El ensayo desde un clon limpio también pasó. Este recálculo
-usa los resultados registrados de `7b2f05c` y no corresponde a una
-nueva corrida ni a la calificación del curso.
+C7 obtuvo **5/5** con el README aprobado. La revisión cruzada por otra
+persona está exenta según la confirmación de la profesora. El ensayo
+desde un clon limpio y la ejecución con Docker pasaron en esta corrida.
+El resultado corresponde al verificador técnico de preentrega.
 
 ## Condiciones no compensables propuestas
 
