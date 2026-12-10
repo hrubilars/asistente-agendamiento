@@ -77,9 +77,9 @@ Se reutilizarán el filtro de preguntas y documentos, la validación de citas, e
 
 ### Diagrama
 
-Diagrama objetivo: `docs/diagrama_arquitectura_gate3.png`.
+El diagrama muestra la aplicación que se ejecuta con Docker Compose.
 
-![Arquitectura objetivo del producto final](diagrama_arquitectura_gate3.png)
+![Arquitectura implementada del Gate 3](diagrama_arquitectura_gate3.svg)
 
 Fuente editable: [draw.io](diagrama_arquitectura_gate3.drawio).
 
