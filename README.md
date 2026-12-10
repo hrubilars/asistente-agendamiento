@@ -60,7 +60,8 @@ de ejemplo de [Verificación y límites](#6-verificación-y-límites).
 
 ### Pruebas
 
-Desde la raíz, ejecuta `python verificar_readme.py`, `pytest -q`,
+Desde la raíz, ejecuta `python verificar_readme.py`,
+`python contar_friccion.py --readme README.md`, `pytest -q`,
 `python ejecutar_matriz.py`, `python verificar_mitigaciones.py` y
 `python verificar_decisiones.py`. Para revisar la instalación desde un clon
 con un entorno nuevo, guarda primero los cambios en un commit y ejecuta

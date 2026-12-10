@@ -1,5 +1,7 @@
 """Pruebas parciales de las reglas de instalación documentadas en el README."""
 
+import pytest
+
 import verificar_readme as verificador
 
 
@@ -39,7 +41,7 @@ def test_detecta_una_variable_de_configuracion_ausente():
     assert "CLAVE_PROFESIONAL" in evidencia
 
 
-def test_detecta_ruta_de_proyecto_ausente(tmp_path):
+def test_acepta_rutas_presentes_y_env_ignorado(tmp_path):
     """El README no debe describir carpetas que falten en el clon."""
     for ruta in ("servicio", "frontend", "docs/corpus", "tests"):
         (tmp_path / ruta).mkdir(parents=True, exist_ok=True)
@@ -51,3 +53,27 @@ def test_detecta_ruta_de_proyecto_ausente(tmp_path):
 
     assert correcta
     assert "estructura presente" in evidencia
+
+
+@pytest.mark.parametrize(
+    ("regla", "original", "reemplazo"),
+    [
+        ("README-1", "### Problemas frecuentes", "### Ayuda"),
+        ("README-2", "Python 3.14.10", "Python 3.14.0"),
+        ("README-3", "python -m venv .venv", "python -m venv otro"),
+        ("README-4", "GEMINI_API_KEY=tu_clave_real", "GEMINI_API_KEY=valor_ficticio_de_prueba"),
+        ("README-5", "docker compose down", "comando de detención omitido"),
+        ("README-6", "/api/salud", "/api/ruta_incorrecta"),
+        ("README-7", "python verificar_decisiones.py", "verificador omitido"),
+        ("README-8", "docs/corpus/", "corpus omitido"),
+    ],
+)
+def test_detecta_un_fallo_por_regla(regla, original, reemplazo):
+    """Al alterar solo una copia en memoria, la regla indicada debe fallar."""
+    texto = verificador.README.read_text(encoding="utf-8")
+    assert original in texto
+    resultados = verificador.ejecutar_verificaciones(texto.replace(original, reemplazo))
+    por_regla = {codigo: resultado for codigo, _, resultado in resultados}
+
+    correcta, evidencia = por_regla[regla]
+    assert not correcta, evidencia
