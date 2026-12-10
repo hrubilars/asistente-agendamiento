@@ -57,7 +57,12 @@ por separado con el modelo doble.
 
 ## Repetir la comprobación
 
+El verificador de mitigaciones ejecuta 17 casos de las pruebas existentes:
+rechazo de preguntas sospechosas, filtrado de documentos, contención de
+respuestas sin respaldo, manejo de errores e índice actualizado.
+
 ```bash
+python verificar_mitigaciones.py
 python -m pytest -q test_integracion_seguridad_rag.py tests/test_core43.py
 python verificar_riesgos.py
 ```
