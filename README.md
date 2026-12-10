@@ -64,8 +64,8 @@ Desde la raíz, ejecuta `python verificar_readme.py`, `pytest -q`,
 `python ejecutar_matriz.py`, `python verificar_mitigaciones.py` y
 `python verificar_decisiones.py`. Para revisar la instalación desde un clon
 con un entorno nuevo, guarda primero los cambios en un commit y ejecuta
-`python probar_en_frio.py`; instala las dependencias en una carpeta temporal
-y no llama a Gemini. Los alcances están en
+`python probar_en_frio.py`; sigue la guía local en una carpeta temporal, ejecuta las pruebas, inicia
+la API en modo simulado y comprueba salud y consulta. Los alcances están en
 [Verificación y límites](#6-verificación-y-límites) y en los documentos de
 [evaluación](docs/evaluaciones/).
 
@@ -93,6 +93,44 @@ Si el puerto 8088 está ocupado, libera ese puerto antes de iniciar Compose. Si
 la API no está saludable, revisa `docker compose logs --tail 60 api frontend`.
 Si la consulta no encuentra información, confirma el perfil activo y que el
 índice corresponda al corpus configurado.
+
+
+## Instalación local en modo simulado
+
+Desde la raíz de un clon nuevo, usa el entorno de desarrollo. Localmente se
+ha usado Python 3.14.8. La imagen de Docker usa Python 3.14.10.
+Para el ensayo local, deja libre el puerto 8001.
+
+<!-- frio:instalacion -->
+```bash
+python -m venv .venv
+python -m pip install -r requirements-dev.txt
+```
+
+Después de crear el entorno y antes de instalar, actívalo con
+`source .venv/bin/activate` en macOS o Linux, o con
+`.venv\Scripts\Activate.ps1` en PowerShell. El ensayo automático selecciona
+directamente el Python del entorno nuevo.
+
+<!-- frio:pruebas -->
+```bash
+python -m pytest -q
+```
+
+Antes de iniciar, exporta `RAG_MODO=simulado` y
+`PERFIL_PROFESIONAL=fotografia`. En PowerShell usa
+`$env:RAG_MODO = "simulado"` y `$env:PERFIL_PROFESIONAL = "fotografia"`.
+El modo simulado no requiere clave ni índice externo.
+
+<!-- frio:arranque -->
+```bash
+python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8001
+```
+
+Abre http://127.0.0.1:8001/salud y comprueba el estado y el modo.
+Desde http://127.0.0.1:8001/docs pregunta cuánto cuesta la sesión familiar
+en `POST /consultas`. La respuesta debe indicar $55.000 y citar
+`docs/corpus/sesion-familiar.md`. Detén el servidor con Ctrl+C.
 
 ## Aplicación con Docker Compose — Core 38
 
