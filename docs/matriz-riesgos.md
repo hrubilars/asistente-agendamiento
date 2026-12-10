@@ -85,7 +85,7 @@ Responder con un precio, duración o condición incorrectos aunque la respuesta 
 El catálogo es pequeño, pero una cita existente no demuestra que el documento respalde cada afirmación generada.
 
 **Mitigación:**
-Bloques del curso: 26, 27 y 43. Verificar que los importes en CLP y las duraciones reconocidas aparezcan en fragmentos citados en el mismo tramo. Abstenerse cuando falta respaldo y revisar manualmente las demás afirmaciones.
+Bloques del curso: 26, 27 y 43. Verificar que los importes en CLP y las duraciones reconocidas aparezcan en fragmentos citados en el mismo tramo. Abstenerse cuando falta respaldo y revisar manualmente las demás afirmaciones, incluidas las duraciones escritas con palabras.
 
 **Supervisión y responsable:**
 El responsable revisa respuestas de prueba al cambiar documentos, modelo o prompt. Si detecta información falsa, suspende la entrega de esa versión hasta corregirla y repetir la evaluación.
@@ -99,6 +99,7 @@ LIM-03
 **Pruebas ejecutables:**
 - `test_integracion_seguridad_rag.py::test_validacion_de_importes_y_duraciones`
 - `tests/test_core43.py::test_respuesta_sin_respaldo_se_contiene_en_http`
+- `tests/test_core43.py::test_documenta_limites_de_la_validacion_documental`
 
 ## R4 — Riesgo
 

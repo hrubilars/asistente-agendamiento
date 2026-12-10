@@ -91,6 +91,7 @@ RIESGOS = [
         "pruebas": (
             "test_integracion_seguridad_rag.py::test_validacion_de_importes_y_duraciones",
             "tests/test_core43.py::test_respuesta_sin_respaldo_se_contiene_en_http",
+            "tests/test_core43.py::test_documenta_limites_de_la_validacion_documental",
         ),
         "justificacion": (
             "El catálogo es pequeño, pero una cita existente no demuestra "
@@ -99,7 +100,7 @@ RIESGOS = [
         "mitigacion": (
             "Verificar que los importes en CLP y las duraciones reconocidas "
             "aparezcan en fragmentos citados en el mismo tramo. Abstenerse "
-            "cuando falta respaldo y revisar manualmente las demás afirmaciones."
+            "cuando falta respaldo y revisar manualmente las demás afirmaciones, incluidas las duraciones escritas con palabras."
         ),
         "supervision": (
             "El responsable revisa respuestas de prueba al cambiar documentos, "
