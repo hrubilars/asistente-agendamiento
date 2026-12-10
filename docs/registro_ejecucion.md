@@ -328,3 +328,22 @@ generación simulada 0,27 ms. El total fue de 24,48 ms. Los campos de
 tokens y costo fueron `null` porque el modelo simulado no reporta
 consumo. Esta corrida comprueba el formato del registro y la separación
 entre la evidencia de demostración y el log operativo.
+
+## Reindexación, búsqueda y revisión de secretos — R6 y R10
+
+Sobre `e098c60`, se ejecutó dos veces `indexar_corpus.py actualizar`
+en Docker con el perfil de fotografía y el mismo corpus. Ambas corridas
+informaron cinco documentos, cinco fragmentos conservados, cero embeddings
+nuevos y cero fragmentos retirados.
+
+La búsqueda real de «¿Cuánto cuesta la sesión familiar?» con `k=2`
+recuperó primero `docs/corpus/sesion-familiar.md`, que indica $55.000 CLP
+y 60 minutos, y luego `docs/corpus/retrato-profesional.md`.
+El comando mostró el contenido de los fragmentos y su mapa de citas.
+
+Para R10 se revisaron los 192 commits alcanzables desde `e098c60` y
+425 versiones únicas de archivos. Se buscaron rutas de configuración
+privada y patrones de claves de Google, GitHub, OpenAI, AWS y claves
+privadas. No aparecieron rutas sensibles ni coincidencias con esos
+formatos. La única asignación de configuración señalada correspondía a
+un marcador del README. El resultado se limita a los patrones revisados.
