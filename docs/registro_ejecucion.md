@@ -292,3 +292,18 @@ y el modo simulado no lo consultó.
 
 El ensayo cumple CA-12 para el modo simulado. El proyecto Compose del
 ensayo se detuvo al finalizar.
+
+## Validación de cierre de main
+
+El 10 de diciembre de 2026 se ejecutaron estas comprobaciones sobre
+`f560b31`:
+
+| Comando | Resultado |
+|---|---|
+| `python -m pytest -q` | 198 pruebas aprobadas y 17 advertencias. |
+| `python probar_en_frio.py` | 5 de 5 pasos desde un clon temporal, con API local en modo simulado. |
+| `python ejecutar_matriz.py` | 10 de 10 escenarios cumplidos. |
+
+El ensayo Docker de CA-12 corresponde a `16a7079`, según el registro
+anterior. A-07 permanece como referencia del curso en LIM-04, sin
+resultado experimental propio.
