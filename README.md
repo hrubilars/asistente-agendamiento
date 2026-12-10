@@ -33,7 +33,7 @@ a profesionales independientes.
 Clonar el repositorio y entrar en su carpeta:
 
 ```bash
-git clone https://github.com/hrubilars/asistente-agendamiento.git
+git clone --branch gate-3 https://github.com/hrubilars/asistente-agendamiento.git
 cd asistente-agendamiento
 ```
 
@@ -121,7 +121,8 @@ Las consultas documentales utilizan Gemini y pueden consumir cuota.
 
 ### Prueba de instalación por otra persona (CA-12)
 
-Pide a otra persona que parta de un clon del commit que se va a evaluar,
+Pide a otra persona que parta de un clon de la rama `gate-3`, en el commit
+que se va a evaluar,
 en un equipo con Docker, internet, el puerto 8088 libre y una clave de
 Gemini configurada según la sección 2. Si el índice no existe en ese
 equipo, debe crearlo como indica la sección 3.
