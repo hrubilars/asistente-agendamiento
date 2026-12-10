@@ -83,9 +83,6 @@ El diagrama muestra la aplicación que se ejecuta con Docker Compose.
 
 Fuente editable: [draw.io](diagrama_arquitectura_gate3.drawio).
 
-Diagrama creado. Representa la arquitectura objetivo y distingue
-los componentes existentes de los pendientes de construcción.
-
 ### Estado de la implementación
 
 | Componente | Estado y evidencia |
@@ -94,7 +91,7 @@ los componentes existentes de los pendientes de construcción.
 | Perfiles | Fotografía y profesor se seleccionan por configuración. Se comprobó que cada perfil usa su propio catálogo y corpus y que el profesor responde con sus fuentes en modo real y simulado. |
 | Agenda en Docker | Se verificó la disponibilidad, la creación y recuperación de una solicitud tras reiniciar, la autorización del profesional y la aprobación y el rechazo. La suite incluye diez escenarios de integridad y concurrencia. |
 | Agenda desde el chat | Los comandos explícitos invocan las herramientas de LangChain para consultar horarios y solicitar una hora. Se comprobó el flujo desde el navegador con el profesor en modo simulado. |
-| Validación final | Queda medir latencia y calidad documental, verificar privacidad y trazabilidad de la agenda, comprobar la instalación por otra persona y alinear el diagrama con la entrega. La consulta comparativa en modo real pasó tras un reintento de un HTTP 500. |
+| Validación final | El registro documenta los umbrales CA-09 y CA-10, y las comprobaciones de privacidad y trazabilidad de CA-11 y CA-14. La matriz tiene diez escenarios y la batería HTTP de fotografía pasó catorce escenarios en dos corridas. Sigue pendiente la instalación independiente de CA-12. |
 
 Los resultados manuales están en el [registro de ejecución](registro_ejecucion.md).
 
