@@ -19,6 +19,81 @@ la [matriz de riesgos](docs/matriz-riesgos.md) y el
 [registro de ejecución](docs/registro_ejecucion.md) documentan sus decisiones,
 límites y evidencias.
 
+## Guía para revisar una instalación limpia
+
+Esta guía resume lo que necesita una persona que recibe el repositorio. Los
+comandos detallados y las diferencias entre Docker y la ejecución local están
+en las secciones enlazadas.
+
+### Descripción
+
+El proyecto responde consultas sobre servicios y permite gestionar solicitudes
+de agenda. La sección [Aplicación con Docker Compose](#aplicación-con-docker-compose--core-38)
+describe la versión principal.
+
+### Requisitos
+
+Para Docker: Git, Docker Compose, internet y el puerto local 8088 disponible.
+Para ejecutar las herramientas Python fuera de Docker, se requiere Python 3.14.8.
+
+### Instalación
+
+Clona el repositorio y sigue [Configuración](#2-configuración) y
+[Construcción y preparación del índice](#3-construcción-y-preparación-del-índice).
+La sección [Instalación en macOS o Linux](#instalación-en-macos-o-linux)
+explica la modalidad local.
+
+### Configuración
+
+Copia `.env.example` a `.env` y configura el perfil y las claves que vayas a
+usar. No compartas ni agregues `.env` al repositorio.
+
+### Inicio
+
+Para el uso habitual, sigue [Arranque y uso](#4-arranque-y-uso). Para una
+comprobación sin llamadas al modelo, consulta [Modo simulado](#modo-simulado).
+
+### Verificación
+
+Comprueba la salud en `http://localhost:8088/api/salud` y sigue las consultas
+de ejemplo de [Verificación y límites](#6-verificación-y-límites).
+
+### Pruebas
+
+Desde la raíz, ejecuta `python verificar_readme.py`, `pytest -q`,
+`python ejecutar_matriz.py`, `python verificar_mitigaciones.py` y
+`python verificar_decisiones.py`. Para revisar la instalación desde un clon
+con un entorno nuevo, guarda primero los cambios en un commit y ejecuta
+`python probar_en_frio.py`; instala las dependencias en una carpeta temporal
+y no llama a Gemini. Los alcances están en
+[Verificación y límites](#6-verificación-y-límites) y en los documentos de
+[evaluación](docs/evaluaciones/).
+
+### Decisiones técnicas
+
+Las decisiones vigentes y sus alternativas están resumidas en
+[Decisiones técnicas](#decisiones-técnicas) y desarrolladas en
+[`docs/decisiones.md`](docs/decisiones.md).
+
+### Estructura
+
+La API está en `servicio/`, la interfaz en `frontend/`, los documentos RAG en
+`docs/corpus/`, la configuración de Compose en `compose.yml` y las pruebas en
+`tests/`.
+
+### Limitaciones
+
+Las limitaciones conocidas, sus efectos y decisiones asociadas están en
+[Limitaciones conocidas](#limitaciones-conocidas) y
+[`docs/limitaciones.md`](docs/limitaciones.md).
+
+### Problemas frecuentes
+
+Si el puerto 8088 está ocupado, libera ese puerto antes de iniciar Compose. Si
+la API no está saludable, revisa `docker compose logs --tail 60 api frontend`.
+Si la consulta no encuentra información, confirma el perfil activo y que el
+índice corresponda al corpus configurado.
+
 ## Aplicación con Docker Compose — Core 38
 
 ### 1. Requisitos
