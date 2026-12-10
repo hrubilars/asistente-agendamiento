@@ -1324,3 +1324,52 @@ Para preparar el entorno local de desarrollo y pruebas:
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
+
+## Evidencia de los requisitos del proyecto
+
+| Requisito | Dónde revisar |
+|---|---|
+| R1 · Aplicación funcional | Guías de instalación de este README y [registro de ejecución](docs/registro_ejecucion.md). |
+| R2 · LangChain | [Modelo de chat y ruta RAG](servicio/logica.py), [plantilla de chat](responder_corpus.py) y [recuperación](recuperar_corpus.py). Estos módulos contienen la evidencia de implementación. |
+| R3 · Cadena y RAG | [Flujo y decisiones](docs/arquitectura.md#flujo-de-una-consulta-documental). |
+| R4 · Prompts | [Plantilla de chat](responder_corpus.py) y [pruebas de roles](tests/parciales/test_prompt.py). |
+| R5 · Defensa | [Filtro](seguridad_rag.py), [plantilla delimitada](responder_corpus.py) y [pruebas de entrada](test_seguridad_preguntas.py). |
+| R6 · Corpus e índice | [Corpus](docs/corpus/), [indexador](indexar_corpus.py) y [búsqueda](recuperar_corpus.py). |
+| R7 · API | [Punto de entrada FastAPI](servicio/main.py) y [referencia HTTP](docs/api.md). |
+| R8 · Pruebas | [Pruebas locales](tests/) y `python -m pytest -v`. |
+| R9 · Documentación | [Arquitectura, flujo y decisiones](docs/arquitectura.md). |
+| R10 · Secretos | [Plantilla de configuración](.env.example) y [reglas de exclusión](.gitignore). |
+| R11 · Docker | [Dockerfile](Dockerfile), [Compose](compose.yml) y [ensayo registrado](docs/registro_ejecucion.md). |
+| R12 · Observabilidad | Resumen operativo en `logs/rag.jsonl` y registro de demostración descrito a continuación. |
+
+### Comprobar la actualización del índice
+
+Con el índice real inicializado y el perfil previsto, ejecuta dos veces
+`docker compose run --rm --no-deps api python indexar_corpus.py actualizar`.
+En la segunda ejecución sin cambios deben aparecer cero embeddings nuevos y
+cero fragmentos retirados. Comprueba los fragmentos y sus citas con
+`docker compose run --rm --no-deps api python recuperar_corpus.py "¿Cuánto cuesta la sesión familiar?" --k 2`
+para el perfil de fotografía.
+
+### Registro de demostración
+
+Cada consulta RAG completada reúne tiempos, tokens y costo en el evento
+`consulta_finalizada` de `logs/rag.jsonl`. Ese registro usa una huella
+para identificar la pregunta. Para obtener una línea con la pregunta
+ficticia completa, prepara el modo simulado y levántalo así:
+
+```bash
+REGISTRO_DEMO=1 PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait
+```
+
+Desde la interfaz, envía exactamente «¿Cuánto cuesta la sesión familiar?».
+Luego lee la última línea del archivo de evidencia:
+
+```bash
+docker compose exec api tail -n 1 /app/logs/consultas_demo.jsonl
+```
+
+Solo las preguntas fijas del guion generan ese archivo en modo simulado.
+Los campos de tokens y costo aparecen como `null` cuando el modelo
+simulado no informa consumo. El registro real guarda el consumo reportado
+por el proveedor y el costo estimado cuando puede calcularlo.

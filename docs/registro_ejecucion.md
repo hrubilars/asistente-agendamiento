@@ -307,3 +307,24 @@ El 10 de diciembre de 2026 se ejecutaron estas comprobaciones sobre
 El ensayo Docker de CA-12 corresponde a `16a7079`, según el registro
 anterior. A-07 permanece como referencia del curso en LIM-04, sin
 resultado experimental propio.
+
+## Consulta y observabilidad en Docker — R5 y R12
+
+El 10 de diciembre de 2026, con el perfil de fotografía, Compose en modo
+simulado y `REGISTRO_DEMO=1`, se consultó el precio de la sesión familiar
+a través de Nginx. La API devolvió HTTP 200, $55.000 CLP y la fuente
+`docs/corpus/sesion-familiar.md`. La respuesta no incluyó las marcas del
+contexto del prompt.
+
+Para la traza `trace-dbe41ccefbb74ab69b7a0ef80529fa52` se comprobó:
+
+| Archivo | Evidencia |
+|---|---|
+| `logs/consultas_demo.jsonl` | Una línea resumen con fecha, pregunta ficticia, resultado, tiempos por etapa y campos de consumo. |
+| `logs/rag.jsonl` | El evento de cierre usa la misma traza, incluye métricas y registra la pregunta por su huella. En los eventos de la traza no aparece el texto de la pregunta. |
+
+La recuperación tomó 0,43 ms, el armado del prompt 21,26 ms y la
+generación simulada 0,27 ms. El total fue de 24,48 ms. Los campos de
+tokens y costo fueron `null` porque el modelo simulado no reporta
+consumo. Esta corrida comprueba el formato del registro y la separación
+entre la evidencia de demostración y el log operativo.

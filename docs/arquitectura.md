@@ -186,3 +186,43 @@ del RAG contiene texto y fuentes; no se confunde con aquel contrato.
 [Diagrama editable de Gate 1](diagrama_arquitectura.drawio)
 
 [Decisión inicial de modelo](decision-arquitectura.md)
+
+## Flujo de una consulta documental
+
+```mermaid
+flowchart TD
+    A["FastAPI valida la solicitud"] --> B["Filtro de entrada"]
+    B --> C["Recuperación en Chroma: k=2"]
+    C --> D{"Hay fragmentos aceptados"}
+    D -->|Sí| E["Prompt system y human con contexto delimitado"]
+    E --> F["Modelo de chat y extracción de texto"]
+    F --> G["Validación de citas y cifras"]
+    D -->|No| H["Abstención"]
+    G -->|Respuesta respaldada| I["Respuesta con fuentes"]
+    G -->|Respuesta descartada| H
+    I --> J["Resumen JSONL de la consulta"]
+    H --> J
+```
+
+Los comandos de agenda se resuelven con SQLite. El flujo del diagrama
+corresponde a las preguntas documentales.
+
+### Decisiones del recorrido
+
+- **Cadena y RAG.** La ruta de la API arma el prompt, invoca el modelo y
+  extrae y valida el texto en pasos explícitos. Esto permite medir cada
+  etapa y leer el consumo antes de convertir el mensaje en texto.
+  El RAG aporta evidencia del corpus y permite citarla.
+- **Modelo.** Usamos Gemini Flash Lite por costo y cumplimiento en los
+  casos evaluados. La comparación y sus límites están en
+  [decisión de arquitectura](decision-arquitectura.md).
+- **Fragmentos.** El indexador usa `chunk_size=300` y
+  `chunk_overlap=30` caracteres. Los documentos son breves y un
+  fragmento debe mantener cerca cada regla y su condición. El solapamiento
+  conserva parte del contexto cuando hay un corte.
+- **Recuperación.** La API usa `k=2`. Reducirlo a uno perdió la segunda
+  fuente en casos comparativos de la ejecución simulada.
+  [Bitácora de ajustes](bitacora_ajustes.md).
+- **Herramientas.** Chroma recupera las fuentes. Las herramientas de agenda
+  consultan SQLite mediante comandos explícitos, con persistencia y
+  controles de autorización propios de la API.
