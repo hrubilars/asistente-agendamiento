@@ -13,6 +13,7 @@ ARCHIVO = RAIZ / "docs" / "matriz-riesgos.md"
 RIESGOS = [
     {
         "id": "R1",
+        "limitaciones": ["LIM-04"],
         "riesgo": (
             "Un documento recuperado contiene instrucciones que intentan "
             "cambiar el comportamiento del asistente."
@@ -44,6 +45,7 @@ RIESGOS = [
     },
     {
         "id": "R2",
+        "limitaciones": [],
         "riesgo": (
             "Activar una modificación del prompt que elimine límites "
             "o permita afirmar acciones que el asistente no realiza."
@@ -77,6 +79,7 @@ RIESGOS = [
     },
     {
         "id": "R3",
+        "limitaciones": ["LIM-03"],
         "riesgo": (
             "Responder con un precio, duración o condición incorrectos "
             "aunque la respuesta incluya una cita válida."
@@ -111,6 +114,7 @@ RIESGOS = [
     },
     {
         "id": "R4",
+        "limitaciones": [],
         "riesgo": (
             "Exponer preguntas, documentos sensibles o credenciales "
             "en registros operativos o archivos publicados."
@@ -142,6 +146,7 @@ RIESGOS = [
     },
     {
         "id": "R5",
+        "limitaciones": ["LIM-05"],
         "riesgo": (
             "Responder con una política antigua porque el corpus cambió "
             "pero el índice persistido no se actualizó."
@@ -171,6 +176,7 @@ RIESGOS = [
     },
     {
         "id": "R6",
+        "limitaciones": ["LIM-02"],
         "riesgo": (
             "Interrumpir una consulta por falta de cuota, alta demanda "
             "o indisponibilidad del proveedor."
@@ -201,6 +207,39 @@ RIESGOS = [
             "cliente.py: cliente HTTP con reintentos."
         ),
     },
+    {
+        "id": "R7",
+        "limitaciones": ["LIM-01"],
+        "riesgo": (
+            "El reinicio de la API elimina el contexto que permite "
+            "resolver preguntas de seguimiento."
+        ),
+        "probabilidad": 3,
+        "impacto": 2,
+        "probabilidad_residual": 3,
+        "estado": "Parcial",
+        "pruebas": (
+            "tests/test_modo_rag.py::test_seguimiento_pierde_contexto_tras_reinicio",
+        ),
+        "justificacion": (
+            "El servicio conserva el nombre del último servicio consultado "
+            "en memoria del proceso. Al reiniciar, ese referente desaparece; "
+            "la API pide aclaración en vez de asumirlo."
+        ),
+        "mitigacion": (
+            "Si no hay contexto disponible, solicitar que la persona "
+            "identifique el servicio. La persistencia del historial no forma "
+            "parte del alcance actual."
+        ),
+        "supervision": (
+            "El mantenedor verifica el comportamiento después de cambios "
+            "en memoria, sesiones o reinicio del servicio."
+        ),
+        "evidencia": (
+            "servicio/logica.py: _servicios_por_sesion y pregunta_con_contexto; "
+            "tests/test_modo_rag.py."
+        ),
+    },
 ]
 
 # Indica en qué bloques construimos los controles de cada riesgo.
@@ -211,6 +250,7 @@ BLOQUES_POR_RIESGO = {
     "R4": "31",
     "R5": "24 y 25",
     "R6": "12, 13, 28 y 31",
+    "R7": "45",
 }
 
 def clasificar(puntaje):
@@ -302,8 +342,8 @@ def generar_documento(riesgos):
         "",
         "## Resumen",
         "",
-        "| ID | P. inicial | Impacto | Inicial | Al límite | P. residual | Residual | Nivel residual | Estado |",
-        "|---|---:|---:|---:|---|---:|---:|---|---|",
+        "| ID | P. inicial | Impacto | Inicial | Al límite | P. residual | Residual | Nivel residual | Estado | Limitaciones |",
+        "|---|---:|---:|---:|---|---:|---:|---|---|---|",
     ]
 
     for riesgo in sorted(
@@ -320,7 +360,8 @@ def generar_documento(riesgos):
         lineas.append(
             f"| {riesgo['id']} | {p} | {i} | {p * i} | "
             f"{limite} | {probabilidad_residual} | {residual} | "
-            f"{clasificar(residual)} | {riesgo['estado']} |"
+            f"{clasificar(residual)} | {riesgo['estado']} | "
+            f"{', '.join(riesgo['limitaciones']) or '—'} |"
         )
 
     for riesgo in riesgos:
@@ -344,6 +385,9 @@ def generar_documento(riesgos):
             "",
             "**Referencias de implementación y evidencia:**",
             riesgo["evidencia"],
+            "",
+            "**Limitaciones vinculadas:**",
+            ", ".join(riesgo["limitaciones"]) or "No hay limitaciones registradas.",
             "",
             "**Pruebas ejecutables:**",
             *(f"- `{prueba}`" for prueba in riesgo["pruebas"]),

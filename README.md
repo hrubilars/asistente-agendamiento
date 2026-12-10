@@ -917,7 +917,41 @@ y obteniendo una respuesta JSON validada.
 
 - [Arquitectura del asistente](docs/arquitectura.md)
 - [Decisión de modelo y resultados](docs/decision-arquitectura.md)
+- [Decisiones de arquitectura](docs/decisiones.md)
+- [Limitaciones conocidas](docs/limitaciones.md)
 - [Visión del producto](docs/vision-producto.md)
+
+## Decisiones técnicas
+
+El detalle de las decisiones, sus alternativas y sus costos está en
+[docs/decisiones.md](docs/decisiones.md).
+
+- **Índice vectorial persistente (D-01).** Permite recuperar fragmentos y
+  conservarlos entre reinicios; los cambios del corpus requieren actualizar
+  y comprobar el índice.
+- **Modo real o simulado explícito (D-02).** El servicio no cambia de modo
+  ante una falla del proveedor.
+- **Contratos validados en la API (D-03).** Las entradas y errores siguen
+  esquemas comunes.
+- **Defensa documental en capas (D-04).** Se revisan preguntas, fragmentos,
+  citas y cifras; las validaciones tienen límites conocidos.
+- **Contexto de seguimiento en memoria por sesión (D-05).** Evita compartir
+  referentes entre sesiones; se pierde al reiniciar la API.
+- **Frontend y API en servicios separados (D-06).** La clave del modelo queda
+  en la API y no se entrega al navegador.
+- **Guía de endpoints junto a OpenAPI (D-07).** `docs/api.md` reúne ejemplos,
+  mientras FastAPI publica el esquema interactivo.
+
+## Limitaciones conocidas
+
+La [lista completa de limitaciones](docs/limitaciones.md) conserva el origen,
+el riesgo, el efecto y la decisión asociada a cada caso:
+
+- **LIM-01:** el contexto de seguimiento se pierde al reiniciar la API.
+- **LIM-02:** una falla o falta de cuota del proveedor interrumpe la consulta.
+- **LIM-03:** algunas afirmaciones cualitativas pueden requerir revisión.
+- **LIM-04:** el filtro de inyección reconoce patrones conocidos, no todas las variantes.
+- **LIM-05:** el índice debe actualizarse cuando cambia el corpus.
 
 ## Seguridad
 

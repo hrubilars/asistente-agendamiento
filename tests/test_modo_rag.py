@@ -118,3 +118,61 @@ def test_seguimiento_documental_por_sesion(monkeypatch, recursos_limpios):
 
         consultar("cliente-a", "Compara el retrato profesional y la sesión familiar")
         assert consultar("cliente-a", "¿Y cuánto dura?") == nuevo
+
+
+def test_seguimiento_pierde_contexto_tras_reinicio(
+    monkeypatch,
+    recursos_limpios,
+):
+    """Fija el límite documentado: el contexto vive en memoria del proceso."""
+    from collections import OrderedDict
+    from pathlib import Path
+
+    from src import consumir_gemini, perfil
+    from servicio import simulacion
+
+    monkeypatch.setenv("RAG_MODO", "simulado")
+    raiz = Path(__file__).resolve().parents[1]
+    corpus_profesor = raiz / "docs" / "corpus" / "profesor"
+    catalogo_profesor = raiz / "src" / "datos_profesor.json"
+
+    # Los módulos cargan estas rutas al importarse; fijamos el perfil de esta
+    # prueba explícitamente para que no dependa del .env de cada computador.
+    monkeypatch.setattr(perfil, "PERFIL", "profesor")
+    monkeypatch.setattr(perfil, "CORPUS", corpus_profesor)
+    monkeypatch.setattr(perfil, "CATALOGO", catalogo_profesor)
+    monkeypatch.setattr(consumir_gemini, "CATALOGO", catalogo_profesor)
+    monkeypatch.setattr(simulacion, "PERFIL", "profesor")
+    monkeypatch.setattr(simulacion, "CORPUS", corpus_profesor)
+    monkeypatch.setattr(logica, "_servicios_por_sesion", OrderedDict())
+
+    with TestClient(app) as cliente:
+        pregunta_inicial = cliente.post(
+            "/consultas",
+            json={
+                "session_id": "sesion-reinicio",
+                "pregunta": "¿Cuánto cuesta la clase individual?",
+            },
+        )
+        assert pregunta_inicial.status_code == 200
+        assert any(
+            servicio.lower() == "clase individual"
+            for servicio in logica._servicios_por_sesion.values()
+        )
+
+        # El diccionario vacío representa el estado de una API recién iniciada.
+        logica._servicios_por_sesion.clear()
+
+        seguimiento = cliente.post(
+            "/consultas",
+            json={
+                "session_id": "sesion-reinicio",
+                "pregunta": "¿Y cuánto dura?",
+            },
+        )
+
+    assert seguimiento.status_code == 200
+    assert seguimiento.json() == {
+        "respuesta": "¿Por cuál servicio estás consultando?",
+        "fuentes": [],
+    }
