@@ -251,6 +251,9 @@ El asistente permite realizar consultas documentales mediante FastAPI.
 Está orientado a profesionales independientes; la fotografía es el
 caso de demostración actual.
 
+La [referencia de la API](docs/api.md) documenta las rutas de consultas y
+agenda, sus parámetros, formatos de respuesta y códigos de error.
+
 ### Preparación
 
 Desde la raíz del proyecto, activa el entorno virtual e instala
