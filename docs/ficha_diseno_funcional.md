@@ -77,14 +77,11 @@ Se reutilizarán el filtro de preguntas y documentos, la validación de citas, e
 
 ### Diagrama
 
-Diagrama objetivo: `docs/diagrama_arquitectura_gate3.png`.
+El diagrama representa la arquitectura implementada con Docker Compose.
 
-![Arquitectura objetivo del producto final](diagrama_arquitectura_gate3.png)
+![Arquitectura implementada del Gate 3](diagrama_arquitectura_gate3.svg)
 
 Fuente editable: [draw.io](diagrama_arquitectura_gate3.drawio).
-
-Diagrama creado. Representa la arquitectura objetivo y distingue
-los componentes existentes de los pendientes de construcción.
 
 ### Estado de la implementación
 
@@ -92,9 +89,9 @@ los componentes existentes de los pendientes de construcción.
 |---|---|
 | Atención documental | RAG persistente con citas y abstención. FastAPI y React conservan el servicio de referencia durante la sesión. Se comprobó el seguimiento y el aislamiento de sesiones en modo real y simulado. |
 | Perfiles | Fotografía y profesor se seleccionan por configuración. Se comprobó que cada perfil usa su propio catálogo y corpus y que el profesor responde con sus fuentes en modo real y simulado. |
-| Agenda en Docker | Se verificó la disponibilidad, la creación y recuperación de una solicitud tras reiniciar, la autorización del profesional y la aprobación y el rechazo. La suite incluye diez escenarios de integridad y concurrencia. |
+| Agenda en Docker | El registro documenta disponibilidad, persistencia, autorización, aprobación y rechazo. El 10 de diciembre se ejecutaron 14 casos de `tests/test_agenda.py`: pasaron las cuatro validaciones de datos obligatorios de CA-05 y los diez escenarios de integridad y concurrencia de CA-13. |
 | Agenda desde el chat | Los comandos explícitos invocan las herramientas de LangChain para consultar horarios y solicitar una hora. Se comprobó el flujo desde el navegador con el profesor en modo simulado. |
-| Validación final | Hay evidencia de latencia y calidad documental, privacidad y trazabilidad, persistencia de solicitudes, decisiones profesionales y uso de la agenda desde el chat. Siguen pendientes la prueba de transferencia por otra persona y el video breve de funcionamiento solicitado por la profesora. El diagrama se debe revisar frente a la versión final antes de entregar. |
+| Validación final | Hay evidencia de latencia y calidad documental, privacidad y trazabilidad, persistencia de solicitudes, decisiones profesionales y uso de la agenda desde el chat. El diagrama ya representa los servicios implementados. Siguen pendientes la prueba de transferencia por otra persona y el video breve de funcionamiento solicitado por la profesora. |
 
 Los resultados manuales están en el [registro de ejecución](registro_ejecucion.md).
 

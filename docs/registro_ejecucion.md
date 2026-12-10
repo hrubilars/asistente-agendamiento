@@ -151,6 +151,24 @@ perfil profesor y el RAG simulado.
   rechazarla, la consulta devolvió HTTP 200 con estado `rechazada`
   y la agenda siguió mostrando las 12:00 como disponibles.
 
+## Validación de solicitudes y concurrencia — CA-05 y CA-13
+
+El 10 de diciembre de 2026, Héctor ejecutó:
+
+```bash
+python -m pytest -q tests/test_agenda.py
+```
+
+Resultado reportado: **14 casos aprobados**. Cuatro casos quitaron
+por separado el servicio, la fecha, la hora o el contacto; la API
+devolvió HTTP 422, identificó el campo faltante y no guardó solicitudes.
+Los otros diez casos cubrieron decisiones repetidas, intentos sin
+autorización y aprobaciones concurrentes para un mismo horario. En la
+concurrencia, una solicitud quedó confirmada y la otra siguió pendiente.
+
+Pytest mostró 14 advertencias de deprecación en dependencias externas
+(`langsmith` y Chroma); no afectaron el resultado de las pruebas.
+
 ## Agenda desde el chat
 
 El 9 de diciembre de 2026 probé el commit `d774874` en Docker con el
