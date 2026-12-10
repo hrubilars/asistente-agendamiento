@@ -16,8 +16,8 @@ export default defineConfig({
     proxy: {
       // Las peticiones que comiencen por /api se envían al backend.
       '/api': {
-        // Dirección de la API publicada por Docker en nuestro Mac.
-        target: 'http://127.0.0.1:8097',
+        // Dirección del backend iniciado localmente según el README.
+        target: 'http://127.0.0.1:8000',
 
         // Ajusta el encabezado Host para el servidor de destino.
         changeOrigin: true,

@@ -86,7 +86,7 @@ Respuesta de ejemplo:
 {
   "servicio": "Clase individual",
   "fecha": "2026-12-10",
-  "horarios": ["10:00:00", "12:00:00"]
+  "horarios": ["10:00:00"]
 }
 ```
 
