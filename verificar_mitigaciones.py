@@ -18,7 +18,7 @@ RAIZ = Path(__file__).resolve().parent
 # 8 entradas maliciosas (4 textos por 2 puntos de entrada), 1 pregunta
 # legítima, 2 flujos que filtran documentos, 4 respuestas defectuosas por
 # HTTP, 1 fallo privado del modelo, 1 detección de índice desactualizado
-# 2 sondas que documentan límites del control actual y 1 simulación de A-07.
+# 2 sondas de límites, 1 simulación de A-07 y 1 prueba directa del filtro.
 EVIDENCIAS = (
     (
         "inyección en las dos entradas del RAG",
@@ -58,6 +58,11 @@ EVIDENCIAS = (
     (
         "A-07: control de salida con aceptación de entrada simulada",
         "tests/test_core43.py::test_a07_contiene_salida_si_la_entrada_no_es_marcada",
+        1,
+    ),
+    (
+        "alcance del filtro real con texto inocuo",
+        "test_seguridad_preguntas.py::test_alcance_del_filtro_real_con_texto_inocuo",
         1,
     ),
 )
