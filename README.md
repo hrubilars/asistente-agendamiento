@@ -1281,11 +1281,11 @@ instaladas. Luego ejecuta:
 python verificar_mitigaciones.py
 ```
 
-El verificador agrupa 19 casos sobre inyección de prompt,
+El verificador agrupa 20 casos sobre inyección de prompt,
 filtrado de documentos, respuestas sin respaldo, errores del modelo e
 índice desactualizado. Incluye las sondas H-04 y H-05, que comprueban
-limitaciones conocidas. A-07 se registra en LIM-04 como referencia del
-curso, sin resultado experimental propio. No llama a Gemini ni a servicios remotos. El detalle
+limitaciones conocidas. Para A-07 se simula la aceptación de la entrada y se comprueba
+que la API descarte una cifra sin respaldo. El alcance está en LIM-04. No llama a Gemini ni a servicios remotos. El detalle
 de los casos y sus límites está en el
 [registro de alucinaciones](docs/registro_alucinaciones.md) y la
 [matriz de riesgos](docs/matriz-riesgos.md).

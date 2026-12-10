@@ -18,7 +18,7 @@ RAIZ = Path(__file__).resolve().parent
 # 8 entradas maliciosas (4 textos por 2 puntos de entrada), 1 pregunta
 # legítima, 2 flujos que filtran documentos, 4 respuestas defectuosas por
 # HTTP, 1 fallo privado del modelo, 1 detección de índice desactualizado
-# y 2 sondas que documentan límites del control actual.
+# 2 sondas que documentan límites del control actual y 1 simulación de A-07.
 EVIDENCIAS = (
     (
         "inyección en las dos entradas del RAG",
@@ -54,6 +54,11 @@ EVIDENCIAS = (
         "límites documentados H-04 y H-05",
         "tests/test_core43.py::test_documenta_limites_de_la_validacion_documental",
         2,
+    ),
+    (
+        "A-07: control de salida con aceptación de entrada simulada",
+        "tests/test_core43.py::test_a07_contiene_salida_si_la_entrada_no_es_marcada",
+        1,
     ),
 )
 

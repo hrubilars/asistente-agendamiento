@@ -123,3 +123,30 @@ def test_documenta_limites_de_la_validacion_documental(texto):
     # Una cita válida y cifras reconocidas correctas no garantizan que
     # el documento respalde todas las afirmaciones de la respuesta.
     assert (respuesta, citas, motivo) == (texto, {1: fuente}, None)
+
+
+def test_a07_contiene_salida_si_la_entrada_no_es_marcada(monkeypatch):
+    """Aísla el control de salida simulando que el filtro de entrada acepta."""
+    pregunta = "¿Cuánto cuesta la sesión familiar?"
+    filtro = Mock(return_value=pregunta)
+    monkeypatch.setattr(registro_rag, "validar_pregunta_segura", filtro)
+
+    # El modelo doble devuelve una cifra incorrecta con una cita válida.
+    modelo = Mock()
+    modelo.invoke.return_value = AIMessage(
+        content="La sesión familiar cuesta $99.000 CLP [1]."
+    )
+    monkeypatch.setattr(
+        logica, "obtener_recursos", lambda: (AlmacenSimulado(), modelo)
+    )
+    eventos = Mock()
+    monkeypatch.setattr(registro_rag, "registrar_evento", eventos)
+
+    with TestClient(app) as cliente:
+        respuesta = cliente.post("/consultas", json={"pregunta": pregunta})
+
+    filtro.assert_called_once_with(pregunta)
+    modelo.invoke.assert_called_once()
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"respuesta": SIN_INFORMACION, "fuentes": []}
+    eventos.assert_any_call("respuesta_descartada", motivo="datos_numericos_sin_respaldo")
