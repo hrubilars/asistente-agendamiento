@@ -17,7 +17,8 @@ RAIZ = Path(__file__).resolve().parent
 # Los conteos consideran los casos parametrizados de cada prueba:
 # 8 entradas maliciosas (4 textos por 2 puntos de entrada), 1 pregunta
 # legítima, 2 flujos que filtran documentos, 4 respuestas defectuosas por
-# HTTP, 1 fallo privado del modelo y 1 detección de índice desactualizado.
+# HTTP, 1 fallo privado del modelo, 1 detección de índice desactualizado
+# y 2 sondas que documentan límites del control actual.
 EVIDENCIAS = (
     (
         "inyección en las dos entradas del RAG",
@@ -48,6 +49,11 @@ EVIDENCIAS = (
         "índice desactualizado detectado",
         "tests/test_core43.py::test_verificar_indice_detecta_documento_desactualizado",
         1,
+    ),
+    (
+        "límites documentados H-04 y H-05",
+        "tests/test_core43.py::test_documenta_limites_de_la_validacion_documental",
+        2,
     ),
 )
 

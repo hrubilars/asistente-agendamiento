@@ -1281,12 +1281,27 @@ instaladas. Luego ejecuta:
 python verificar_mitigaciones.py
 ```
 
-El verificador agrupa 17 casos existentes sobre inyección de prompt,
+El verificador agrupa 19 casos sobre inyección de prompt,
 filtrado de documentos, respuestas sin respaldo, errores del modelo e
-índice desactualizado. No llama a Gemini ni a servicios remotos. El detalle
+índice desactualizado. Incluye las sondas H-04 y H-05, que comprueban
+limitaciones conocidas. A-07 se registra en LIM-04 como referencia del
+curso, sin resultado experimental propio. No llama a Gemini ni a servicios remotos. El detalle
 de los casos y sus límites está en el
 [registro de alucinaciones](docs/registro_alucinaciones.md) y la
 [matriz de riesgos](docs/matriz-riesgos.md).
+
+## Decisiones y limitaciones — Core 45
+
+La [ficha de decisiones](docs/decisiones.md), el
+[registro de limitaciones](docs/limitaciones.md) y la
+[matriz de riesgos](docs/matriz-riesgos.md) reúnen la evidencia de esta
+actividad. Para comprobar los vínculos y las pruebas de cada riesgo,
+ejecuta desde la raíz con las dependencias de desarrollo instaladas:
+
+```bash
+python verificar_decisiones.py
+python verificar_riesgos.py
+```
 
 ## Docker — verificación inicial
 

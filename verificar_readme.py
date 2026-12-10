@@ -8,11 +8,14 @@ referencias concretas que necesita una persona que instala el proyecto.
 """
 
 import re
+import subprocess
+import sys
 import textwrap
 from pathlib import Path
 
 from buscar_secretos import detectar_secretos
 from contar_friccion import normal, secciones
+from probar_en_frio import comandos_del_readme
 
 
 RAIZ = Path(__file__).resolve().parent
@@ -156,11 +159,28 @@ def ejecutar_verificaciones(texto=None, raiz=RAIZ):
     ]
 
 
+def comprobar_suite(texto):
+    """Ejecuta el comando de la guía local sin lanzar un intérprete de shell."""
+    comandos = comandos_del_readme(texto, "pruebas")
+    if comandos != [["python", "-m", "pytest", "-q"]]:
+        return False, "el bloque local debe ejecutar python -m pytest -q"
+    resultado = subprocess.run(
+        [sys.executable, *comandos[0][1:]], cwd=RAIZ, check=False, timeout=300
+    )
+    return resultado.returncode == 0, f"suite del README: código {resultado.returncode}"
+
+
 def main():
     """Imprime el resultado y falla si una regla no se cumple."""
     try:
-        comprobaciones = ejecutar_verificaciones()
-    except OSError as error:
+        texto = README.read_text(encoding="utf-8")
+        comprobaciones = ejecutar_verificaciones(texto)
+        # Las pruebas unitarias usan la inspección estática para evitar recursión.
+        codigo, nombre, (correcta, evidencia) = comprobaciones[6]
+        if correcta:
+            correcta, resultado = comprobar_suite(texto)
+            comprobaciones[6] = (codigo, nombre, (correcta, f"{evidencia}. {resultado}"))
+    except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as error:
         print(f"FALLA al leer los archivos del README: {error}")
         return 1
 
