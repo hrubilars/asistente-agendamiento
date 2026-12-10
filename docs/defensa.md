@@ -32,7 +32,7 @@ En la prueba con el modelo real, nueve respuestas válidas tardaron menos de 60 
 
 ## 7:15–8:00 · Cierre y límites
 
-El recorrido quedó probado desde una consulta hasta una decisión autorizada. La agenda usa datos ficticios y los comandos de horario son explícitos. Cerrar mostrando el registro de ejecución y el estado de la prueba de instalación por otra persona.
+El recorrido quedó probado desde una consulta hasta una decisión autorizada. La agenda usa datos ficticios y los comandos de horario son explícitos. Cerrar mostrando el registro de ejecución y la evidencia del ensayo de instalación limpia.
 
 ## Diapositivas
 

@@ -21,11 +21,11 @@ PATRON_CLAVE = re.compile(
 )
 
 
-def ejecutar(*comando):
+def ejecutar(*comando, timeout=120):
     """Ejecuta una comprobación y comunica su estado sin volcar su salida."""
     try:
         resultado = subprocess.run(
-            comando, cwd=RAIZ, capture_output=True, timeout=120, check=False,
+            comando, cwd=RAIZ, capture_output=True, timeout=timeout, check=False,
         )
     except (OSError, subprocess.TimeoutExpired):
         return FALLA
@@ -74,7 +74,7 @@ def comprobar_stack():
     return PASA if {"api", "frontend"} <= set(resultado.stdout.split()) else FALLA
 
 
-def reunir_evidencias(con_docker):
+def reunir_evidencias(con_docker, con_frio=False):
     """Reutiliza las pruebas existentes y deja visibles las verificaciones humanas."""
     def python(*argumentos):
         return ejecutar(sys.executable, *argumentos)
@@ -87,25 +87,26 @@ def reunir_evidencias(con_docker):
 
     return {
         "ficha": presente("docs/ficha_diseno_funcional.md", "docs/diagrama_arquitectura_gate3.drawio"),
-        "decisiones": presente("docs/decision-arquitectura.md"),
-        "frio": PENDIENTE,
+        "decisiones": python("verificar_decisiones.py"),
+        "frio": ejecutar(sys.executable, "probar_en_frio.py", timeout=900)
+        if con_frio else PENDIENTE,
         "demo": python("ensayo_demo.py"),
         "stack": comprobar_stack() if con_docker else PENDIENTE,
         "ejecucion": python("verificar_ejecucion.py") if con_docker else PENDIENTE,
-        "mitigaciones": python("verificar_riesgos.py"),
+        "mitigaciones": python("verificar_mitigaciones.py"),
         "ia": python("-m", "pytest", "-q", "test_consumo_rag.py", "test_integracion_seguridad_rag.py"),
         "servicio": python("-m", "pytest", "-q", "tests/test_api.py", "tests/test_agenda.py"),
-        "api_md": presente("README.md"),
+        "api_md": presente("docs/api.md"),
         "dockerfile": python("verificar_dockerfile.py"),
         "compose": ejecutar("docker", "compose", "config", "--quiet")
         if con_docker else PENDIENTE,
         "pytest": python("-m", "pytest", "-q"),
         "matriz": python("verificar_matriz.py"),
         "parciales": python("verificar_parciales.py"),
-        "riesgos": presente("docs/matriz-riesgos.md"),
+        "riesgos": python("verificar_riesgos.py"),
         "secretos": verificar_secretos(),
         "registro": registro,
-        "readme": presente("README.md"),
+        "readme": python("verificar_readme.py"),
         "transferencia": PENDIENTE,
         "guion": python("medir_guion.py"),
         "respaldo": presente("docs/demo_respaldo.md"),
@@ -150,8 +151,9 @@ def construir_informe(evidencias):
         lineas.append(f"- **{nombre} · {presente(*rutas)}.** " + ", ".join(f"`{r}`" for r in rutas))
     lineas.extend([
         "", "## Validación humana", "",
-        "Registrar la instalación en un equipo limpio por otra persona,",
-        "confirmar que la demo se hizo en vivo y revisar el carácter ficticio del corpus.",
+        "Revisar la evidencia de instalación limpia y el carácter ficticio del corpus.",
+        "La entrega acordada incluye un único video. La rúbrica escrita menciona",
+        "una demo en vivo, por lo que el informe deja su evaluación pendiente.",
         "",
     ])
     return "\n".join(lineas), puntos, condiciones
@@ -160,9 +162,13 @@ def construir_informe(evidencias):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--con-docker", action="store_true")
+    parser.add_argument("--con-frio", action="store_true",
+                        help="Ejecuta la instalación limpia sobre el commit actual.")
     parser.add_argument("--informe", type=Path, default=RAIZ / "docs/gate3.md")
     args = parser.parse_args()
-    informe, puntos, condiciones = construir_informe(reunir_evidencias(args.con_docker))
+    informe, puntos, condiciones = construir_informe(
+        reunir_evidencias(args.con_docker, args.con_frio)
+    )
     args.informe.write_text(informe, encoding="utf-8")
     print(f"Informe: {args.informe}")
     return int(puntos < UMBRAL or any(estado != PASA for estado in condiciones))
