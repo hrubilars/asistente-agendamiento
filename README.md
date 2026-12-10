@@ -12,6 +12,13 @@ con servicios, precios y horarios ficticios. Los horarios y las solicitudes
 se guardan en SQLite. El profesional puede aprobar o rechazar una solicitud
 con su clave.
 
+La [ficha de diseño funcional](docs/ficha_diseno_funcional.md) define el
+alcance y los criterios del proyecto. La [decisión de arquitectura](docs/decision-arquitectura.md),
+el [diagrama](docs/arquitectura.md), la [matriz de pruebas](docs/matriz_pruebas.md),
+la [matriz de riesgos](docs/matriz-riesgos.md) y el
+[registro de ejecución](docs/registro_ejecucion.md) documentan sus decisiones,
+límites y evidencias.
+
 ## Aplicación con Docker Compose — Core 38
 
 ### 1. Requisitos
@@ -19,7 +26,7 @@ con su clave.
 - Git.
 - Docker con Docker Compose.
 - Conexión a internet.
-- Una clave de Gemini con acceso y cuota para los modelos utilizados.
+- Para el modo real, una clave de Gemini con acceso y cuota para los modelos utilizados.
 - Puerto local 8088 disponible.
 
 Para esta modalidad no es necesario instalar Python ni Node en el equipo:
@@ -43,8 +50,8 @@ Crear la configuración local, solo si todavía no existe:
 cp .env.example .env
 ```
 
-Editar `.env` y completar `GEMINI_API_KEY` con una clave válida.
-No publicar este archivo ni incluirlo en capturas.
+Para el modo simulado, deja `GEMINI_API_KEY` vacía. Para el modo real,
+complétala con una clave válida. No publiques `.env` ni lo incluyas en capturas.
 
 Solo el servicio `api` recibe esta configuración. El frontend no recibe
 la clave de Gemini.
@@ -54,6 +61,27 @@ Validar Compose sin imprimir la configuración:
 ```bash
 docker compose config --quiet
 ```
+
+### Modo simulado
+
+Este modo permite revisar la interfaz y el flujo básico sin una clave de
+Gemini ni llamadas al proveedor. Crea el volumen requerido y levanta los
+servicios con la configuración de pruebas:
+
+```bash
+docker volume create asistente-agendamiento-indice
+PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait --wait-timeout 180
+```
+
+Comprueba el estado de la API:
+
+```bash
+curl -fsS http://localhost:8088/api/salud
+```
+
+La respuesta esperada indica `"modo_rag":"simulado"`. Abre
+http://localhost:8088 y pregunta cuánto cuesta y cuánto dura la sesión
+familiar. Para detener los servicios, ejecuta `docker compose down`.
 
 ### 3. Construcción y preparación del índice
 
