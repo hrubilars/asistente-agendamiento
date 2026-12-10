@@ -347,3 +347,20 @@ privada y patrones de claves de Google, GitHub, OpenAI, AWS y claves
 privadas. No aparecieron rutas sensibles ni coincidencias con esos
 formatos. La única asignación de configuración señalada correspondía a
 un marcador del README. El resultado se limita a los patrones revisados.
+
+## Validación de la entrega en modo real — R1 y R12
+
+En `9ef0e1c`, el ensayo local desde un clon limpio completó los cinco
+pasos. Se comprobó además en Docker que `/api/salud` informaba modo
+real y que `/api/consultas` devolvía HTTP 200 con el precio de la sesión
+familiar ($55.000 CLP) y su fuente. La respuesta incluyó también el
+precio y la fuente del retrato profesional.
+
+El evento `consulta_finalizada` de la traza
+`trace-6c944431a6f94af592deec3fc7381350` registró dos fragmentos
+recuperados, dos fuentes citadas, 288 tokens de entrada, 30 de salida y
+un costo estimado de generación de USD 0,0001614. La recuperación tomó
+1169,63 ms, el armado del prompt 16,03 ms y la generación 2232,31 ms,
+con un total de 3420,74 ms. La pregunta quedó identificada por su huella.
+La evidencia con el texto ficticio completo corresponde al registro de
+demostración en modo simulado.
