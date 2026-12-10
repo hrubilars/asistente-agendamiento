@@ -307,6 +307,17 @@ Documentación interactiva:
 
 http://127.0.0.1:8000/docs
 
+La [referencia de API con ejemplos observados](docs/api.md) incluye las
+rutas documentales y de agenda. Para regenerarla con datos de prueba,
+ejecuta desde la raíz del repositorio:
+
+```bash
+python generar_api_md.py
+```
+
+El generador utiliza FastAPI, el RAG simulado y una agenda temporal. No
+necesita clave de Gemini y no cambia la agenda persistente del proyecto.
+
 Esquema OpenAPI:
 
 http://127.0.0.1:8000/openapi.json
