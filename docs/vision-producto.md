@@ -70,9 +70,10 @@ El repositorio conserva estas piezas y las integra con la API.
 ### Gate 3 — Integración del producto
 
 La integración incluye API, persistencia, interfaz web, agenda y ejecución
-con Docker Compose. La entrega final todavía requiere cerrar las evidencias
-de revisión cruzada e incorporar el video breve de funcionamiento indicado
-por la profesora.
+con Docker Compose. La revisión cruzada de instalación no es requerida,
+según la confirmación de la profesora. El autor hará un ensayo de instalación
+limpia. El único video de demostración se preparará para la rama `gate-3`,
+que se organizará como la versión de entrega tipo producción.
 
 ## Límites del alcance actual
 

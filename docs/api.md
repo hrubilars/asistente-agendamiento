@@ -181,10 +181,8 @@ Los errores HTTP controlados usan este formato:
 Los errores de validación `422` agregan `campos`, con la ubicación y el
 motivo del dato inválido. No incluyen el valor enviado por el cliente.
 
-## Transferencia y revisión por otra persona
+## Instalación
 
-La transferencia de instalación se debe comprobar con otra persona sobre el
-commit que se vaya a revisar. Esa persona debe seguir el README desde un clon
-limpio y anotar el commit, el resultado y cualquier ayuda que haya necesitado.
-Esta guía documenta la API; no acredita que esa revisión cruzada ya se haya
-realizado.
+Los pasos para construir e iniciar el servicio están en el [README](../README.md).
+La comprobación de salud permite validar una instalación limpia. No se requiere
+que la realice otra persona.

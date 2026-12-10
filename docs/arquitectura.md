@@ -160,8 +160,10 @@ nueve con fuentes esperadas y una sobre información ausente.
 
 Las evidencias se actualizan por actividad en `docs/registro_ejecucion.md`,
 `docs/registro_alucinaciones.md` y `docs/matriz-riesgos.md`. Las pruebas
-simuladas no sustituyen las consultas manuales con el RAG real ni la
-comprobación de transferencia por otra persona.
+simuladas no sustituyen las consultas manuales con el RAG real ni el
+ensayo de instalación limpia siguiendo el README. El único video de
+demostración se preparará para la rama `gate-3`, destinada a la entrega
+limpia del producto.
 
 El ensayo desde un clon limpio verificó instalación, indexación,
 persistencia, actualización, aprobación del prompt y una consulta
