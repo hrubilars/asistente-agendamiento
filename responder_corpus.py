@@ -74,7 +74,8 @@ def construir_prompt():
             "y termina cada frase con la cita de su propio fragmento. "
             "Si preguntan si puedes hacer una gestión, explica el procedimiento "
             "que figure en los documentos, sin afirmar que ya la realizaste.\n\n"
-            "Pregunta:\n{pregunta}\n\nFragmentos recuperados:\n{contexto}",
+            "Pregunta:\n{pregunta}\n\nFragmentos recuperados:\n"
+            "<contexto_recuperado>\n{contexto}\n</contexto_recuperado>",
         ),
     ]).partial(sin_informacion=SIN_INFORMACION)
     # partial() deja fijada la frase de abstención. Al ejecutar la cadena,

@@ -45,7 +45,7 @@ def test_modelo_conserva_contexto_y_abstencion():
         ("system", "Instrucciones de prueba."),
         (
             "human",
-            "Pregunta:\n{pregunta}\n\nFragmentos recuperados:\n{contexto}",
+            "Pregunta:\n{pregunta}\n\nFragmentos recuperados:\n<contexto_recuperado>\n{contexto}\n</contexto_recuperado>",
         ),
     ])
 
@@ -75,7 +75,7 @@ def test_contrato_simulacion_utiliza_documentos_y_mensajes():
         assert all(isinstance(doc, Document) for doc in documentos)
 
     plantilla = ChatPromptTemplate.from_messages([
-        ("human", "Pregunta:\nPrueba\n\nFragmentos recuperados:\n[1] Dato."),
+        ("human", "Pregunta:\nPrueba\n\nFragmentos recuperados:\n<contexto_recuperado>\n[1] Dato.\n</contexto_recuperado>"),
     ])
 
     mensaje = ModeloSimulado().invoke(plantilla.invoke({}))
