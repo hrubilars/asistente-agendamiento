@@ -14,6 +14,7 @@ RAIZ = Path(__file__).resolve().parent
 PENDIENTE = "PENDIENTE"
 PASA = "PASA"
 FALLA = "FALLA"
+NO_APLICA = "NO APLICA"
 # Revisamos formatos concretos para evitar confundir nombres de variables
 # y ejemplos de configuración con valores de credenciales.
 PATRON_CLAVE = re.compile(
@@ -107,7 +108,8 @@ def reunir_evidencias(con_docker, con_frio=False):
         "secretos": verificar_secretos(),
         "registro": registro,
         "readme": python("verificar_readme.py"),
-        "transferencia": PENDIENTE,
+        # La profesora eximió la revisión cruzada para esta entrega.
+        "transferencia": NO_APLICA,
         "guion": python("medir_guion.py"),
         "respaldo": presente("docs/demo_respaldo.md"),
     }
@@ -119,6 +121,7 @@ def construir_informe(evidencias):
         "# Verificación del Gate 3", "",
         "Estimación de preentrega basada en comprobaciones del repositorio.",
         "Las comprobaciones de presencia solo acreditan que existe el archivo.",
+        "La revisión cruzada está exenta. C7 se calcula con el README.",
         "",
         "| Criterio | Resultado de las comprobaciones | Puntos respaldados |",
         "|---|---|---:|",
@@ -126,15 +129,16 @@ def construir_informe(evidencias):
     puntos = 0
     for criterio in CRITERIOS:
         fuentes = criterio["fuentes"]
-        aprobadas = sum(evidencias[fuente] == PASA for fuente in fuentes)
-        parcial = criterio["peso"] * aprobadas / len(fuentes)
+        aplicables = [fuente for fuente in fuentes if evidencias[fuente] != NO_APLICA]
+        aprobadas = sum(evidencias[fuente] == PASA for fuente in aplicables)
+        parcial = criterio["peso"] * aprobadas / len(aplicables) if aplicables else 0
         puntos += parcial
         detalle = ", ".join(f"{f}: {evidencias[f]}" for f in fuentes)
         lineas.append(
             f"| {criterio['id']} · {criterio['nombre']} | {detalle} | {parcial:.2f} |"
         )
 
-    lineas.extend(["", f"Puntaje respaldado: {puntos:.2f}/100. Umbral: {UMBRAL}/100.",
+    lineas.extend(["", f"Puntaje técnico respaldado por los controles aplicables: {puntos:.2f}/100. Umbral: {UMBRAL}/100.",
                    "", "## Condiciones no compensables propuestas", ""])
     condiciones = []
     for condicion in NO_COMPENSABLES:

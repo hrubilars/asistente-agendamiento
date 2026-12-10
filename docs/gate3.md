@@ -17,7 +17,15 @@ Las comprobaciones de presencia solo acreditan que existe el archivo.
 | C7 · Documentacion tecnica | readme: PASA, transferencia: PENDIENTE | 2.50 |
 | C8 · Demo y defensa tecnica | guion: PASA, demo: PASA, respaldo: PASA | 10.00 |
 
-Puntaje respaldado: 97.50/100. Umbral: 60/100.
+Resultado original de la corrida automatizada: **97,50/100**, con umbral
+de 60/100. El cálculo original dejó la transferencia en pendiente.
+
+La profesora confirmó que la revisión cruzada por otra persona está
+exenta. Al aplicar ese criterio a la evidencia de esta corrida, C7 queda
+en **5/5** por el README aprobado y el puntaje técnico recalculado es
+**100/100**. El ensayo desde un clon limpio también pasó. Este recálculo
+usa los resultados registrados de `7b2f05c` y no corresponde a una
+nueva corrida ni a la calificación del curso.
 
 ## Condiciones no compensables propuestas
 
@@ -26,26 +34,17 @@ Puntaje respaldado: 97.50/100. Umbral: 60/100.
 - **NC-3 · PENDIENTE.** La demo se ejecuta en vivo sobre la solucion construida, no sobre material grabado. Que la demostracion corra en vivo, en la defensa.
 - **NC-4 · PENDIENTE.** Sin credenciales ni datos reales en el repositorio ni en el corpus. Que los datos del corpus sean simulados.
 
-## Entregables
+## Evidencia revisada en esta corrida
 
 - **Codigo y contenedor · PASA.** `Dockerfile`, `compose.yml`, `servicio/main.py`
 - **README tecnico · PASA.** `README.md`
 - **Matrices de prueba y riesgo · PASA.** `docs/matriz_pruebas.md`, `docs/matriz-riesgos.md`
-- **Demo en vivo · PASA.** `ensayo_demo.py`, `docs/demo_respaldo.md`
-- **Presentacion ejecutiva · PASA.** `docs/defensa.md`
+- **Ensayo de la demostración · PASA.** `ensayo_demo.py`, `docs/demo_respaldo.md`.
+- **Guion de defensa · PASA.** `docs/defensa.md`.
 
-## Validación humana
+## Alcance de la verificación
 
-Revisar la evidencia de instalación limpia y el carácter ficticio del corpus.
-La entrega acordada incluye un único video. La rúbrica escrita menciona
-una demo en vivo, por lo que el informe deja su evaluación pendiente.
-
-## Alcance de los pendientes
-
-- El verificador conserva la transferencia como pendiente en su cálculo.
-  Según la confirmación de la profesora, no se requiere una revisión
-  cruzada por otra persona. El ensayo del autor desde un clon limpio pasó.
-- La rúbrica escrita registra la demo en vivo como condición de evaluación.
-  Para esta entrega se prepara un único video de demostración.
-- El escaneo automatizado de secretos pasó. La condición NC-4 queda
-  pendiente en el informe para la confirmación humana del corpus.
+La corrida cubre el código, la instalación limpia, Docker y el ensayo
+automatizado. La presentación y la demostración para evaluación se
+revisan por separado. La confirmación del carácter ficticio del corpus
+corresponde a la revisión humana.
