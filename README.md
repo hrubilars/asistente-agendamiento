@@ -298,6 +298,10 @@ La opción --reload se utiliza durante el desarrollo.
 |---|---|---|
 | GET | /salud | Comprobar que la API responde. |
 | POST | /consultas | Consultar los documentos del profesional. |
+| GET | /disponibilidad | Consultar horarios libres por servicio y fecha. |
+| POST | /solicitudes | Crear una solicitud pendiente con datos de contacto. |
+| GET | /solicitudes/{identificador} | Consultar estado sin devolver el contacto. |
+| POST | /solicitudes/{identificador}/decision | Aprobar o rechazar con la clave profesional. |
 
 Documentación interactiva:
 
