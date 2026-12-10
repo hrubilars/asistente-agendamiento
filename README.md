@@ -1116,6 +1116,25 @@ el estado seguía siendo 405, pero faltaba el campo `codigo`.
 Después se restauraron los manejadores, volvieron a pasar las
 19 pruebas y se generó el reporte final con todos los casos en PASA.
 
+## Mitigación de alucinaciones — Core 43
+
+El registro de alucinaciones documenta los casos sin respaldo, las
+limitaciones de la validación y una consulta de comparación ejecutada con
+el RAG real. Para repetir las comprobaciones locales del Core 43, activa el
+entorno virtual e instala las dependencias de desarrollo si aún no están
+instaladas. Luego ejecuta:
+
+```bash
+python verificar_mitigaciones.py
+```
+
+El verificador agrupa 17 casos existentes sobre inyección de prompt,
+filtrado de documentos, respuestas sin respaldo, errores del modelo e
+índice desactualizado. No llama a Gemini ni a servicios remotos. El detalle
+de los casos y sus límites está en el
+[registro de alucinaciones](docs/registro_alucinaciones.md) y la
+[matriz de riesgos](docs/matriz-riesgos.md).
+
 ## Docker — verificación inicial
 
 Se construyó la imagen `asistente-agendamiento:0.1` y se verificó
