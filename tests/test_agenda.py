@@ -50,6 +50,42 @@ def decidir(cliente, identificador, decision, encabezados):
     )
 
 
+@pytest.mark.parametrize(
+    "campo",
+    ["servicio", "fecha", "hora", "contacto"],
+)
+def test_solicitud_rechaza_datos_obligatorios_sin_guardarla(cliente, campo):
+    """CA-05: identifica el dato faltante y no crea una solicitud."""
+    # Inicializamos la tabla de horarios antes de enviar la solicitud inválida.
+    disponibilidad = cliente.get(
+        "/disponibilidad",
+        params={"servicio": DATOS["servicio"], "fecha": DATOS["fecha"]},
+    )
+    assert disponibilidad.status_code == 200
+
+    datos = DATOS.copy()
+    del datos[campo]
+
+    respuesta = cliente.post("/solicitudes", json=datos)
+
+    assert respuesta.status_code == 422
+    assert f"body.{campo}" in {
+        detalle["campo"] for detalle in respuesta.json()["campos"]
+    }
+
+    # Consultar un identificador inexistente crea la tabla de solicitudes
+    # para poder comprobar que la entrada inválida no guardó ningún registro.
+    consulta = cliente.get("/solicitudes/solicitud-inexistente")
+    assert consulta.status_code == 404
+
+    with closing(connect(agenda.RUTA_AGENDA)) as conexion:
+        cantidad = conexion.execute(
+            "SELECT COUNT(*) FROM solicitudes"
+        ).fetchone()[0]
+
+    assert cantidad == 0
+
+
 def comprobar_reserva(cliente, reservada):
     """Contrasta el estado guardado con la disponibilidad que ve el cliente."""
     with closing(connect(agenda.RUTA_AGENDA)) as conexion:
