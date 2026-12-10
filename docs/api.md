@@ -169,5 +169,5 @@ Decisión del profesional, enviada con el encabezado
 - `decision` acepta `aprobar` o `rechazar`.
 - El endpoint de decisión requiere `X-Clave-Profesional`.
 
-La documentación interactiva y el esquema OpenAPI están disponibles
-en `/docs` y `/openapi.json`.
+Detrás de Nginx, Swagger y OpenAPI están en `/api/docs` y `/api/openapi.json`.
+Al ejecutar FastAPI directamente, están en `/docs` y `/openapi.json`.

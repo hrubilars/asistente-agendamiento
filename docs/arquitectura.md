@@ -1,6 +1,6 @@
 # Arquitectura del asistente para profesionales independientes
 
-Documentación actualizada: 30 de noviembre de 2026.
+Documentación actualizada: 10 de diciembre de 2026.
 
 ## Objetivo
 
@@ -10,33 +10,32 @@ independiente, utilizando información verificable y fuentes citadas.
 La fotografía es el caso de demostración. No limita el producto
 a profesionales de esa especialidad.
 
-## Arquitectura actual — Gate 2
+## Arquitectura de la aplicación
 
-La entrada instrumentada es `registro_rag.py`. Recupera documentos,
-filtra el contexto, genera una respuesta y registra tiempos y consumo.
+El navegador accede al frontend React servido por Nginx. Nginx entrega
+la interfaz y reenvía las rutas `/api` a FastAPI. La API deriva las
+consultas documentales al RAG y las operaciones de agenda a SQLite.
 
 ```mermaid
 flowchart TD
-    A["Pregunta del usuario"] --> B{"Validación de entrada"}
-    B -->|Rechazada| C["Error controlado"]
-    B -->|Aceptada| D["Embedding y búsqueda en Chroma"]
-    D --> E["Filtro de documentos y contexto numerado"]
-    E --> F{"¿Queda evidencia utilizable?"}
-    F -->|No| G["Abstención sin generación"]
-    F -->|Sí| H["Gemini con prompt activo"]
-    H --> I["Registro de consumo"]
-    I --> J["Validación de respuesta y citas"]
-    J -->|Válida| K["Respuesta con fuentes"]
-    J -->|Inválida| C
+    A["Navegador"] --> B["React y Nginx"]
+    B --> C["FastAPI"]
+    C --> D{"Tipo de operación"}
+    D -->|Consulta| E["RAG: seguridad, Chroma, Gemini y citas"]
+    D -->|Agenda| F["SQLite: horarios, solicitudes y decisiones"]
+    E --> G["Respuesta y fuentes"]
+    F --> H["Resultado de la operación"]
+    C --> I["Logs con trace_id"]
 ```
 
-Los eventos de la ruta instrumentada comparten un `trace_id`.
-Si falla la validación de la respuesta, se conserva el consumo
-reportado por el modelo y se registra el fallo.
+La API expone `GET /salud`, `POST /consultas`, `GET /disponibilidad`,
+`POST /solicitudes`, `GET /solicitudes/{identificador}` y
+`POST /solicitudes/{identificador}/decision`. La referencia y los
+formatos de solicitud y respuesta están en [docs/api.md](api.md).
 
-La ausencia de fragmentos utilizables permite abstenerse sin generar.
-Si existen fragmentos pero no responden la pregunta, las instrucciones
-piden al modelo declarar que no dispone de información suficiente.
+La ruta instrumentada del RAG registra recuperación, generación, consumo,
+validación de citas y cierre con un `trace_id`. Si no hay contexto utilizable
+o la respuesta no cumple los controles, el asistente se abstiene.
 
 ## Componentes principales
 
@@ -54,11 +53,17 @@ piden al modelo declarar que no dispone de información suficiente.
 | `agente_con_herramientas.py` | Ofrecer herramientas del catálogo y memoria de conversación. |
 | `agente_documental.py` | Coordinar la conversación documental con memoria por sesión. |
 | `herramienta_documental.py` | Exponer el RAG como herramienta y conservar respuesta, fuentes y trazabilidad. |
+| `servicio/main.py` | Exponer la consulta documental y la agenda mediante FastAPI. |
+| `servicio/logica.py` | Seleccionar el modo RAG, conservar contexto de servicio y ejecutar comandos explícitos de agenda. |
+| `servicio/agenda.py` | Consultar cupos, registrar solicitudes y guardar decisiones en SQLite. |
+| `frontend/src/` | Interfaz React para consultas y solicitudes de hora. |
+| `compose.yml` | Ejecutar la API y la interfaz, conectar los servicios y conservar volúmenes. |
 
 ## Documentos e índice
 
-El corpus de demostración contiene cinco documentos en `docs/corpus/`:
-dos servicios y tres documentos sobre agendamiento, cancelaciones y pagos.
+Hay corpus de demostración para fotografía y para profesor particular.
+Cada perfil usa cinco documentos bajo `docs/corpus/`; el perfil se elige
+mediante configuración externa.
 
 El índice Chroma se guarda localmente en `vectorstore/`, excluido de Git.
 En una instalación nueva debe construirse siguiendo el README.
@@ -77,8 +82,9 @@ procesa los nuevos o modificados.
   semánticamente toda la afirmación.
 - Los patrones de detección son una defensa básica: no garantizan
   bloquear todos los ataques.
-- La aplicación no consulta disponibilidad ni registra, envía,
-  modifica, cancela o confirma reservas.
+- Las solicitudes usan horarios simulados y requieren aprobación explícita
+  del profesional para confirmar una reserva.
+- No hay sincronización con calendarios externos, pagos ni cuentas de usuario.
 
 Los logs operativos evitan copiar preguntas, documentos o mensajes
 completos de error. Los registros de evaluación pueden contener
@@ -95,7 +101,7 @@ El punto de control del grafo utiliza memoria del proceso.
 La selección activa se conserva localmente mediante `prompt_activo.py`.
 No se ha implementado un sistema de usuarios, roles o aprobaciones remotas.
 
-## Agente documental con memoria
+## Agente documental de terminal
 
 El asistente dispone de un agente documental que integra el RAG
 mediante la herramienta consultar_documentos.
@@ -126,8 +132,9 @@ Los tiempos, tokens y costos registrados corresponden al RAG;
 no incluyen las llamadas adicionales del planificador del agente.
 El costo de embeddings tampoco está incluido en la estimación.
 
-La aplicación todavía no consulta disponibilidad ni registra,
-envía o confirma reservas.
+Este agente de terminal se conserva como una entrada de ejecución aparte.
+La consulta de agenda del producto web se implementa en la API y no depende
+de este agente.
 
 ### Verificación
 
@@ -151,9 +158,12 @@ de información suficiente; no se considera gratuito automáticamente.
 El banco de recuperación contiene diez consultas:
 nueve con fuentes esperadas y una sobre información ausente.
 
-Las 35 pruebas seleccionadas de seguridad, integración, supervisión,
-prompt activo y consumo pasaron el 25 de noviembre de 2026.
-Estas pruebas utilizan simulaciones y no sustituyen el ensayo real.
+Las evidencias se actualizan por actividad en `docs/registro_ejecucion.md`,
+`docs/registro_alucinaciones.md` y `docs/matriz-riesgos.md`. Las pruebas
+simuladas no sustituyen las consultas manuales con el RAG real ni el
+ensayo de instalación limpia siguiendo el README. El único video de
+demostración se preparará para la rama `gate-3`, destinada a la entrega
+limpia del producto.
 
 El ensayo desde un clon limpio verificó instalación, indexación,
 persistencia, actualización, aprobación del prompt y una consulta
@@ -176,3 +186,43 @@ del RAG contiene texto y fuentes; no se confunde con aquel contrato.
 [Diagrama editable de Gate 1](diagrama_arquitectura.drawio)
 
 [Decisión inicial de modelo](decision-arquitectura.md)
+
+## Flujo de una consulta documental
+
+```mermaid
+flowchart TD
+    A["FastAPI valida la solicitud"] --> B["Filtro de entrada"]
+    B --> C["Recuperación en Chroma: k=2"]
+    C --> D{"Hay fragmentos aceptados"}
+    D -->|Sí| E["Prompt system y human con contexto delimitado"]
+    E --> F["Modelo de chat y extracción de texto"]
+    F --> G["Validación de citas y cifras"]
+    D -->|No| H["Abstención"]
+    G -->|Respuesta respaldada| I["Respuesta con fuentes"]
+    G -->|Respuesta descartada| H
+    I --> J["Resumen JSONL de la consulta"]
+    H --> J
+```
+
+Los comandos de agenda se resuelven con SQLite. El flujo del diagrama
+corresponde a las preguntas documentales.
+
+### Decisiones del recorrido
+
+- **Cadena y RAG.** La ruta de la API arma el prompt, invoca el modelo y
+  extrae y valida el texto en pasos explícitos. Esto permite medir cada
+  etapa y leer el consumo antes de convertir el mensaje en texto.
+  El RAG aporta evidencia del corpus y permite citarla.
+- **Modelo.** Usamos Gemini Flash Lite por costo y cumplimiento en los
+  casos evaluados. La comparación y sus límites están en
+  [decisión de arquitectura](decision-arquitectura.md).
+- **Fragmentos.** El indexador usa `chunk_size=300` y
+  `chunk_overlap=30` caracteres. Los documentos son breves y un
+  fragmento debe mantener cerca cada regla y su condición. El solapamiento
+  conserva parte del contexto cuando hay un corte.
+- **Recuperación.** La API usa `k=2`. Reducirlo a uno perdió la segunda
+  fuente en casos comparativos de la ejecución simulada.
+  [Bitácora de ajustes](bitacora_ajustes.md).
+- **Herramientas.** Chroma recupera las fuentes. Las herramientas de agenda
+  consultan SQLite mediante comandos explícitos, con persistencia y
+  controles de autorización propios de la API.

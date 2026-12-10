@@ -147,12 +147,14 @@ class ModeloSimulado:
         # Leemos únicamente el mensaje del usuario, no las instrucciones.
         mensajes = prompt.to_messages()
         contenido = mensajes[-1].content
-        separador = "\n\nFragmentos recuperados:\n"
+        inicio = "\n\nFragmentos recuperados:\n<contexto_recuperado>\n"
+        fin = "\n</contexto_recuperado>"
 
-        if not isinstance(contenido, str) or separador not in contenido:
+        if not isinstance(contenido, str) or inicio not in contenido or not contenido.endswith(fin):
             raise ValueError("El prompt no tiene el formato esperado.")
 
-        contexto = contenido.split(separador, 1)[1].strip()
+        # Las marcas sirven para construir el prompt y quedan fuera de la respuesta.
+        contexto = contenido.rsplit(inicio, 1)[1].removesuffix(fin).strip()
 
         # No inventamos datos, tokens ni costos del proveedor.
         # AIMessage conserva el contrato que espera registro_rag.py.

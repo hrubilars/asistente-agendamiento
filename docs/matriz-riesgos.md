@@ -23,14 +23,15 @@ puede cambiar la categoría.
 
 ## Resumen
 
-| ID | P. inicial | Impacto | Inicial | Al límite | P. residual | Residual | Nivel residual | Estado |
-|---|---:|---:|---:|---|---:|---:|---|---|
-| R1 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial |
-| R2 | 3 | 4 | 12 | Sí | 2 | 8 | MEDIO | Verificado |
-| R3 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial |
-| R4 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial |
-| R6 | 3 | 2 | 6 | Sí | 3 | 6 | MEDIO | Parcial |
-| R5 | 2 | 3 | 6 | Sí | 1 | 3 | BAJO | Verificado |
+| ID | P. inicial | Impacto | Inicial | Al límite | P. residual | Residual | Nivel residual | Estado | Limitaciones |
+|---|---:|---:|---:|---|---:|---:|---|---|---|
+| R1 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial | LIM-04 |
+| R2 | 3 | 4 | 12 | Sí | 2 | 8 | MEDIO | Verificado | — |
+| R3 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial | LIM-03 |
+| R4 | 2 | 4 | 8 | Sí | 2 | 8 | MEDIO | Parcial | — |
+| R6 | 3 | 2 | 6 | Sí | 3 | 6 | MEDIO | Parcial | LIM-02 |
+| R7 | 3 | 2 | 6 | Sí | 3 | 6 | MEDIO | Parcial | LIM-01 |
+| R5 | 2 | 3 | 6 | Sí | 1 | 3 | BAJO | Verificado | LIM-05 |
 
 ## R1 — Riesgo
 
@@ -47,6 +48,9 @@ El responsable del corpus revisa documentos nuevos y los descartes antes de corr
 
 **Referencias de implementación y evidencia:**
 seguridad_rag.py: filtrar_documentos_sospechosos; registro_rag.py: _registrar_consulta; test_integracion_seguridad_rag.py.
+
+**Limitaciones vinculadas:**
+LIM-04
 
 **Pruebas ejecutables:**
 - `test_integracion_seguridad_rag.py::test_excluye_documento_y_reconstruye_citas`
@@ -67,6 +71,9 @@ El mantenedor revisa el texto y sus diferencias antes de aprobar. grafo_supervis
 **Referencias de implementación y evidencia:**
 registro_prompts.py: comparar_versiones; grafo_supervision.py: solicitar_aprobacion; prompt_activo.py: aplicar_decision; test_prompt_activo.py.
 
+**Limitaciones vinculadas:**
+No hay limitaciones registradas.
+
 **Pruebas ejecutables:**
 - `test_prompt_activo.py::test_decision_controla_prompt_del_rag`
 
@@ -78,7 +85,7 @@ Responder con un precio, duración o condición incorrectos aunque la respuesta 
 El catálogo es pequeño, pero una cita existente no demuestra que el documento respalde cada afirmación generada.
 
 **Mitigación:**
-Bloques del curso: 26, 27 y 43. Verificar que los importes en CLP y las duraciones reconocidas aparezcan en fragmentos citados en el mismo tramo. Abstenerse cuando falta respaldo y revisar manualmente las demás afirmaciones.
+Bloques del curso: 26, 27 y 43. Verificar que los importes en CLP y las duraciones reconocidas aparezcan en fragmentos citados en el mismo tramo. Abstenerse cuando falta respaldo y revisar manualmente las demás afirmaciones, incluidas las duraciones escritas con palabras.
 
 **Supervisión y responsable:**
 El responsable revisa respuestas de prueba al cambiar documentos, modelo o prompt. Si detecta información falsa, suspende la entrega de esa versión hasta corregirla y repetir la evaluación.
@@ -86,9 +93,13 @@ El responsable revisa respuestas de prueba al cambiar documentos, modelo o promp
 **Referencias de implementación y evidencia:**
 responder_corpus.py: construir_prompt y validar_citas; evaluacion_recuperacion.py; docs/evaluaciones/.
 
+**Limitaciones vinculadas:**
+LIM-03
+
 **Pruebas ejecutables:**
 - `test_integracion_seguridad_rag.py::test_validacion_de_importes_y_duraciones`
 - `tests/test_core43.py::test_respuesta_sin_respaldo_se_contiene_en_http`
+- `tests/test_core43.py::test_documenta_limites_de_la_validacion_documental`
 
 ## R4 — Riesgo
 
@@ -105,6 +116,9 @@ El mantenedor revisa los campos registrados y los archivos preparados para cada 
 
 **Referencias de implementación y evidencia:**
 logging_rag.py: registrar_evento; registro_rag.py: registrar_consulta; .gitignore; docs/evaluaciones/revision-logging-rag.md.
+
+**Limitaciones vinculadas:**
+No hay limitaciones registradas.
 
 **Pruebas ejecutables:**
 - `tests/test_core43.py::test_fallo_del_modelo_no_expone_datos_ni_finge_una_respuesta`
@@ -125,6 +139,9 @@ El responsable del corpus comprueba los fragmentos modificados y una consulta so
 **Referencias de implementación y evidencia:**
 indexar_corpus.py: actualización incremental y modo verificar; docs/corpus/.
 
+**Limitaciones vinculadas:**
+LIM-05
+
 **Pruebas ejecutables:**
 - `tests/test_core43.py::test_verificar_indice_detecta_documento_desactualizado`
 
@@ -144,8 +161,33 @@ El operador revisa cuota y disponibilidad antes de repetir consultas. No ejecuta
 **Referencias de implementación y evidencia:**
 registro_rag.py: configuración timeout y max_retries, registro de consulta_fallida; cliente.py: cliente HTTP con reintentos.
 
+**Limitaciones vinculadas:**
+LIM-02
+
 **Pruebas ejecutables:**
 - `tests/test_core43.py::test_fallo_del_modelo_no_expone_datos_ni_finge_una_respuesta`
+
+## R7 — Riesgo
+
+El reinicio de la API elimina el contexto que permite resolver preguntas de seguimiento.
+
+**Justificación de la estimación:**
+El servicio conserva el nombre del último servicio consultado en memoria del proceso. Al reiniciar, ese referente desaparece; la API pide aclaración en vez de asumirlo.
+
+**Mitigación:**
+Bloques del curso: 45. Si no hay contexto disponible, solicitar que la persona identifique el servicio. La persistencia del historial no forma parte del alcance actual.
+
+**Supervisión y responsable:**
+El mantenedor verifica el comportamiento después de cambios en memoria, sesiones o reinicio del servicio.
+
+**Referencias de implementación y evidencia:**
+servicio/logica.py: _servicios_por_sesion y pregunta_con_contexto; tests/test_modo_rag.py.
+
+**Limitaciones vinculadas:**
+LIM-01
+
+**Pruebas ejecutables:**
+- `tests/test_modo_rag.py::test_seguimiento_pierde_contexto_tras_reinicio`
 
 ## Límites de los controles
 

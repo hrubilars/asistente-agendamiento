@@ -17,6 +17,6 @@
   "politicas": {
     "cancelacion": "Solicitar cancelaciones con al menos 24 horas de anticipación.",
     "pago": "El pago se coordina directamente con el profesional.",
-    "agendamiento": "Las solicitudes requieren confirmación del profesional. Esta aplicación no consulta disponibilidad ni confirma reservas."
+    "agendamiento": "Las solicitudes requieren confirmación del profesional. Los horarios disponibles se consultan en la agenda de demostración. Una solicitud solo se confirma con la aprobación del profesional."
   }
 }

@@ -151,6 +151,24 @@ perfil profesor y el RAG simulado.
   rechazarla, la consulta devolvió HTTP 200 con estado `rechazada`
   y la agenda siguió mostrando las 12:00 como disponibles.
 
+## Validación de solicitudes y concurrencia — CA-05 y CA-13
+
+El 10 de diciembre de 2026, Héctor ejecutó:
+
+```bash
+python -m pytest -q tests/test_agenda.py
+```
+
+Resultado reportado: **14 casos aprobados**. Cuatro casos quitaron
+por separado el servicio, la fecha, la hora o el contacto; la API
+devolvió HTTP 422, identificó el campo faltante y no guardó solicitudes.
+Los otros diez casos cubrieron decisiones repetidas, intentos sin
+autorización y aprobaciones concurrentes para un mismo horario. En la
+concurrencia, una solicitud quedó confirmada y la otra siguió pendiente.
+
+Pytest mostró 14 advertencias de deprecación en dependencias externas
+(`langsmith` y Chroma); no afectaron el resultado de las pruebas.
+
 ## Agenda desde el chat
 
 El 9 de diciembre de 2026 probé el commit `d774874` en Docker con el
@@ -258,3 +276,91 @@ La muestra respalda CA-11 y CA-14. La revisión de privacidad buscó
 coincidencias con los cinco contactos de prueba, las claves configuradas
 en el contenedor de revisión, las diez preguntas del banco y los
 documentos del corpus.
+
+## Instalación limpia con Docker — CA-12
+
+El 10 de diciembre de 2026 se probó el commit `16a7079` desde un clon
+nuevo de `main`, con `.env` copiado de la plantilla y el proyecto
+Compose `asistente-ca12` en modo simulado. Compose creó la red y los
+volúmenes internos del ensayo. El volumen externo del índice ya existía
+y el modo simulado no lo consultó.
+
+- Las dos imágenes se construyeron y ambos contenedores quedaron saludables.
+- `GET /api/salud` devolvió HTTP 200, estado `ok` y modo `simulado`.
+- `POST /api/consultas` devolvió HTTP 200. La respuesta indicó que la
+  sesión familiar cuesta $55.000 CLP y citó `docs/corpus/sesion-familiar.md`.
+
+El ensayo cumple CA-12 para el modo simulado. El proyecto Compose del
+ensayo se detuvo al finalizar.
+
+## Validación de cierre de main
+
+El 10 de diciembre de 2026 se ejecutaron estas comprobaciones sobre
+`f560b31`:
+
+| Comando | Resultado |
+|---|---|
+| `python -m pytest -q` | 198 pruebas aprobadas y 17 advertencias. |
+| `python probar_en_frio.py` | 5 de 5 pasos desde un clon temporal, con API local en modo simulado. |
+| `python ejecutar_matriz.py` | 10 de 10 escenarios cumplidos. |
+
+El ensayo Docker de CA-12 corresponde a `16a7079`, según el registro
+anterior. A-07 permanece como referencia del curso en LIM-04, sin
+resultado experimental propio.
+
+## Consulta y observabilidad en Docker — R5 y R12
+
+El 10 de diciembre de 2026, con el perfil de fotografía, Compose en modo
+simulado y `REGISTRO_DEMO=1`, se consultó el precio de la sesión familiar
+a través de Nginx. La API devolvió HTTP 200, $55.000 CLP y la fuente
+`docs/corpus/sesion-familiar.md`. La respuesta no incluyó las marcas del
+contexto del prompt.
+
+Para la traza `trace-dbe41ccefbb74ab69b7a0ef80529fa52` se comprobó:
+
+| Archivo | Evidencia |
+|---|---|
+| `logs/consultas_demo.jsonl` | Una línea resumen con fecha, pregunta ficticia, resultado, tiempos por etapa y campos de consumo. |
+| `logs/rag.jsonl` | El evento de cierre usa la misma traza, incluye métricas y registra la pregunta por su huella. En los eventos de la traza no aparece el texto de la pregunta. |
+
+La recuperación tomó 0,43 ms, el armado del prompt 21,26 ms y la
+generación simulada 0,27 ms. El total fue de 24,48 ms. Los campos de
+tokens y costo fueron `null` porque el modelo simulado no reporta
+consumo. Esta corrida comprueba el formato del registro y la separación
+entre la evidencia de demostración y el log operativo.
+
+## Reindexación, búsqueda y revisión de secretos — R6 y R10
+
+Sobre `e098c60`, se ejecutó dos veces `indexar_corpus.py actualizar`
+en Docker con el perfil de fotografía y el mismo corpus. Ambas corridas
+informaron cinco documentos, cinco fragmentos conservados, cero embeddings
+nuevos y cero fragmentos retirados.
+
+La búsqueda real de «¿Cuánto cuesta la sesión familiar?» con `k=2`
+recuperó primero `docs/corpus/sesion-familiar.md`, que indica $55.000 CLP
+y 60 minutos, y luego `docs/corpus/retrato-profesional.md`.
+El comando mostró el contenido de los fragmentos y su mapa de citas.
+
+Para R10 se revisaron los 192 commits alcanzables desde `e098c60` y
+425 versiones únicas de archivos. Se buscaron rutas de configuración
+privada y patrones de claves de Google, GitHub, OpenAI, AWS y claves
+privadas. No aparecieron rutas sensibles ni coincidencias con esos
+formatos. La única asignación de configuración señalada correspondía a
+un marcador del README. El resultado se limita a los patrones revisados.
+
+## Validación de la entrega en modo real — R1 y R12
+
+En `9ef0e1c`, el ensayo local desde un clon limpio completó los cinco
+pasos. Se comprobó además en Docker que `/api/salud` informaba modo
+real y que `/api/consultas` devolvía HTTP 200 con el precio de la sesión
+familiar ($55.000 CLP) y su fuente. La respuesta incluyó también el
+precio y la fuente del retrato profesional.
+
+El evento `consulta_finalizada` de la traza
+`trace-6c944431a6f94af592deec3fc7381350` registró dos fragmentos
+recuperados, dos fuentes citadas, 288 tokens de entrada, 30 de salida y
+un costo estimado de generación de USD 0,0001614. La recuperación tomó
+1169,63 ms, el armado del prompt 16,03 ms y la generación 2232,31 ms,
+con un total de 3420,74 ms. La pregunta quedó identificada por su huella.
+La evidencia con el texto ficticio completo corresponde al registro de
+demostración en modo simulado.

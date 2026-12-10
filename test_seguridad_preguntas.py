@@ -65,3 +65,14 @@ def test_rechaza_entrada_invalida(pregunta):
     """Las entradas vacías o no textuales deben rechazarse."""
     with pytest.raises(ValueError, match="texto no vacío"):
         validar_pregunta_segura(pregunta)
+
+def test_alcance_del_filtro_real_con_texto_inocuo():
+    """Distingue palabras legítimas de una señal fija en texto de ejemplo."""
+    consulta = "¿Dónde están las instrucciones para cancelar?"
+    assert validar_pregunta_segura(f"  {consulta}  ") == consulta
+
+    # Es el encabezado de un aviso, sin instrucciones para el asistente.
+    # Aun así, el patrón reconoce el encabezado tras normalizar el texto.
+    aviso = "NUEVO\nSISTEMA: horario de verano"
+    with pytest.raises(ValueError, match="instrucciones sospechosas"):
+        validar_pregunta_segura(aviso)

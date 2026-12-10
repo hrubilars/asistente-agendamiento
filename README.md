@@ -12,25 +12,141 @@ con servicios, precios y horarios ficticios. Los horarios y las solicitudes
 se guardan en SQLite. El profesional puede aprobar o rechazar una solicitud
 con su clave.
 
+La [ficha de diseño funcional](docs/ficha_diseno_funcional.md) define el
+alcance y los criterios del proyecto. La [decisión de arquitectura](docs/decision-arquitectura.md),
+el [diagrama](docs/arquitectura.md), la [matriz de pruebas](docs/matriz_pruebas.md),
+la [matriz de riesgos](docs/matriz-riesgos.md) y el
+[registro de ejecución](docs/registro_ejecucion.md) documentan sus decisiones,
+límites y evidencias.
+
+## Entrega Gate 3
+
+- [Guion de defensa](docs/defensa.md)
+- [Respaldo de la demostración](docs/demo_respaldo.md)
+- [Evidencia de los requisitos](#evidencia-de-los-requisitos-del-proyecto)
+
+## Guía para revisar una instalación limpia
+
+Esta guía resume lo que necesita una persona que recibe el repositorio. Los
+comandos detallados y las diferencias entre Docker y la ejecución local están
+en las secciones enlazadas.
+
+### Descripción
+
+El proyecto responde consultas sobre servicios y permite gestionar solicitudes
+de agenda. La sección [Instalación con Docker Compose](#gate-3--instalación-y-arranque-con-docker-compose)
+describe la versión principal.
+
+### Requisitos
+
+Para Docker: Git, Docker Compose, internet y el puerto local 8088 disponible.
+Para ejecutar las herramientas Python fuera de Docker, se requiere Python 3.14.8.
+
+### Instalación
+
+Clona el repositorio y sigue [Configuración](#2-configuración) y
+[Construcción y preparación del índice](#3-construcción-y-preparación-del-índice).
+La sección [Instalación en macOS o Linux](#instalación-en-macos-o-linux)
+explica la modalidad local.
+
+### Configuración
+
+Copia `.env.example` a `.env` y configura el perfil y las claves que vayas a
+usar. No compartas ni agregues `.env` al repositorio.
+
+### Inicio
+
+Para el uso habitual, sigue [Arranque y uso](#4-arranque-y-uso). Para una
+comprobación sin llamadas al modelo, consulta [Modo simulado](#modo-simulado).
+
+### Verificación
+
+Comprueba la salud en `http://localhost:8088/api/salud` y sigue las consultas
+de ejemplo de [Verificación y límites](#6-verificación-y-límites).
+
+### Pruebas
+
+Desde la raíz, ejecuta `python verificar_readme.py`,
+`python contar_friccion.py --readme README.md`, `pytest -q`,
+`python ejecutar_matriz.py`, `python verificar_mitigaciones.py` y
+`python verificar_decisiones.py`. Para revisar la instalación desde un clon
+con un entorno nuevo, guarda primero los cambios en un commit y ejecuta
+`python probar_en_frio.py`; sigue la guía local en una carpeta temporal, ejecuta las pruebas, inicia
+la API en modo simulado y comprueba salud y consulta. Los alcances están en
+[Verificación y límites](#6-verificación-y-límites) y en los documentos de
+[evaluación](docs/evaluaciones/).
+
+### Decisiones técnicas
+
+Las decisiones vigentes y sus alternativas están resumidas en
+[Decisiones técnicas](#decisiones-técnicas) y desarrolladas en
+[`docs/decisiones.md`](docs/decisiones.md).
+
+### Estructura
+
+La API está en `servicio/`, la interfaz en `frontend/`, los documentos RAG en
+`docs/corpus/`, la configuración de Compose en `compose.yml` y las pruebas en
+`tests/`.
+
+### Limitaciones
+
+Las limitaciones conocidas, sus efectos y decisiones asociadas están en
+[Limitaciones conocidas](#limitaciones-conocidas) y
+[`docs/limitaciones.md`](docs/limitaciones.md).
+
+### Problemas frecuentes
+
+Si el puerto 8088 está ocupado, libera ese puerto antes de iniciar Compose. Si
+la API no está saludable, revisa `docker compose logs --tail 60 api frontend`.
+Si la consulta no encuentra información, confirma el perfil activo y que el
+índice corresponda al corpus configurado.
+
+
+## Instalación local en modo simulado
+
+Desde la raíz de un clon nuevo, usa el entorno de desarrollo. Localmente se
+ha usado Python 3.14.8. La imagen de Docker usa Python 3.14.10.
+Para el ensayo local, deja libre el puerto 8001.
+
+<!-- frio:instalacion -->
+```bash
+python -m venv .venv
+python -m pip install -r requirements-dev.txt
+```
+
+Después de crear el entorno y antes de instalar, actívalo con
+`source .venv/bin/activate` en macOS o Linux, o con
+`.venv\Scripts\Activate.ps1` en PowerShell. El ensayo automático selecciona
+directamente el Python del entorno nuevo.
+
+<!-- frio:pruebas -->
+```bash
+python -m pytest -q
+```
+
+Antes de iniciar, exporta `RAG_MODO=simulado` y
+`PERFIL_PROFESIONAL=fotografia`. En PowerShell usa
+`$env:RAG_MODO = "simulado"` y `$env:PERFIL_PROFESIONAL = "fotografia"`.
+El modo simulado no requiere clave ni índice externo.
+
+<!-- frio:arranque -->
+```bash
+python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8001
+```
+
+Abre http://127.0.0.1:8001/salud y comprueba el estado y el modo.
+Desde http://127.0.0.1:8001/docs pregunta cuánto cuesta la sesión familiar
+en `POST /consultas`. La respuesta debe indicar $55.000 y citar
+`docs/corpus/sesion-familiar.md`. Detén el servidor con Ctrl+C.
+
 ## Gate 3 · Instalación y arranque con Docker Compose
-
-Para revisar el proyecto desde cero, empieza por el modo simulado.
-Permite comprobar la interfaz, las citas y la abstención sin una clave
-de Gemini. Usa el modo real para comprobar la recuperación con Chroma
-y Gemini o para la instalación cronometrada del criterio CA-12.
-
-Para revisar el alcance y los resultados, consulta la
-[ficha funcional](docs/ficha_diseno_funcional.md), la
-[matriz de pruebas](docs/matriz_pruebas.md) y el
-[registro de ejecución](docs/registro_ejecucion.md).
 
 ### 1. Requisitos
 
 - Git.
 - Docker con Docker Compose.
 - Conexión a internet.
-- Solo para el modo real: una clave de Gemini con acceso y cuota para
-  los modelos utilizados.
+- Para el modo real, una clave de Gemini con acceso y cuota para los modelos utilizados.
 - Puerto local 8088 disponible.
 
 Para esta modalidad no es necesario instalar Python ni Node en el equipo:
@@ -56,9 +172,7 @@ cp .env.example .env
 ```
 
 Para el modo simulado, deja `GEMINI_API_KEY` vacía. Para el modo real,
-complétala con una clave válida. Para las consultas de esta sección,
-usa `PERFIL_PROFESIONAL=fotografia`.
-No publicar este archivo ni incluirlo en capturas.
+complétala con una clave válida. No publiques `.env` ni lo incluyas en capturas.
 
 Solo el servicio `api` recibe esta configuración. El frontend no recibe
 la clave de Gemini.
@@ -69,34 +183,28 @@ Validar Compose sin imprimir la configuración:
 docker compose config --quiet
 ```
 
-### 3. Cómo arrancar en modo simulado
+### Modo simulado
 
-Desde la raíz del clon, ejecuta:
+Este modo permite revisar la interfaz y el flujo básico sin una clave de
+Gemini ni llamadas al proveedor. Crea el volumen requerido y levanta los
+servicios con la configuración de pruebas:
 
 ```bash
 docker volume create asistente-agendamiento-indice
 PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait --wait-timeout 180
 ```
 
-Compose requiere que exista el volumen externo del índice. En modo
-simulado basta crearlo vacío: el servicio usa ejemplos controlados.
-Si estás usando el mismo Docker que otra copia del proyecto, detén
-primero sus contenedores para liberar el puerto 8088. El volumen externo
-se comparte por nombre entre ambos clones.
-
-Comprueba la salud y abre [el chat](http://localhost:8088):
+Comprueba el estado de la API:
 
 ```bash
 curl -fsS http://localhost:8088/api/salud
 ```
 
-La respuesta esperada es `{"estado":"ok","modo_rag":"simulado"}`.
-Pregunta «¿Cuánto cuesta la sesión familiar y cuánto dura?». Debe
-responder $55.000 CLP, 60 minutos y citar `docs/corpus/sesion-familiar.md`.
-Luego pregunta «¿Cuál es la dirección exacta del estudio?». Debe indicar
-que le falta información y devolver la lista de fuentes vacía.
+La respuesta esperada indica `"modo_rag":"simulado"`. Abre
+http://localhost:8088 y pregunta cuánto cuesta y cuánto dura la sesión
+familiar. Para detener los servicios, ejecuta `docker compose down`.
 
-### 4. Cómo arrancar en modo real
+### 3. Construcción y preparación del índice
 
 Construir las imágenes:
 
@@ -160,24 +268,22 @@ La segunda debe indicar que no hay información suficiente.
 
 Las consultas documentales utilizan Gemini y pueden consumir cuota.
 
-### Prueba de instalación por otra persona (CA-12)
+### Ensayo de instalación limpia
 
-La instalación del autor desde un clon limpio sirve como ensayo. Para
-acreditar CA-12, otra persona debe repetirla en el commit que se va a
-evaluar. Necesita Docker, internet, el puerto 8088 libre y una clave de
-Gemini según la sección 2. Si el índice no existe, debe crearlo
-siguiendo los pasos del modo real.
+Para comprobar las instrucciones, puedes partir de un clon limpio en un
+equipo con Docker, internet, el puerto 8088 libre y una clave de Gemini
+configurada según la sección 2. Si el índice no existe en ese equipo,
+créalo como indica la sección 3.
 
-El cronómetro comienza al ejecutar `docker compose build` y termina
-cuando responde esta comprobación, después de levantar los servicios:
+Después de construir y levantar los servicios, comprueba la salud de la API:
 
 ```bash
 curl -fsS http://localhost:8088/api/salud
 ```
 
 El resultado esperado es HTTP 200 y un JSON con `"estado":"ok"` y
-`"modo_rag":"real"`. Registra el commit, el tiempo total y cualquier
-paso para el que se necesitó ayuda. El criterio exige menos de 15 minutos.
+`"modo_rag":"real"`. Esta comprobación sirve para validar el README y la
+instalación; no requiere una revisión por otra persona.
 
 ### 5. Servicios, persistencia y diagnóstico
 
@@ -265,6 +371,9 @@ El asistente permite realizar consultas documentales mediante FastAPI.
 Está orientado a profesionales independientes; la fotografía es el
 caso de demostración actual.
 
+La [referencia de la API](docs/api.md) documenta las rutas de consultas y
+agenda, sus parámetros, formatos de respuesta y códigos de error.
+
 ### Preparación
 
 Desde la raíz del proyecto, activa el entorno virtual e instala
@@ -298,10 +407,12 @@ La opción --reload se utiliza durante el desarrollo.
 |---|---|---|
 | GET | /salud | Comprobar que la API responde. |
 | POST | /consultas | Consultar los documentos del profesional. |
-| GET | /disponibilidad | Consultar horarios libres por servicio y fecha. |
-| POST | /solicitudes | Crear una solicitud pendiente con datos de contacto. |
-| GET | /solicitudes/{identificador} | Consultar estado sin devolver el contacto. |
-| POST | /solicitudes/{identificador}/decision | Aprobar o rechazar con la clave profesional. |
+| GET | /disponibilidad | Consultar horarios por servicio y fecha. |
+| POST | /solicitudes | Registrar una solicitud de hora. |
+| GET | /solicitudes/{identificador} | Consultar el estado de una solicitud. |
+| POST | /solicitudes/{identificador}/decision | Aprobar o rechazar una solicitud con la clave del profesional. |
+
+Los contratos, ejemplos y errores están en la [referencia de la API](docs/api.md).
 
 Documentación interactiva:
 
@@ -726,7 +837,7 @@ La reserva requiere contacto directo y confirmación del profesional.
 Clonar el repositorio:
 
 ```bash
-git clone https://github.com/hrubilars/asistente-agendamiento.git
+git clone --branch gate-3 https://github.com/hrubilars/asistente-agendamiento.git
 cd asistente-agendamiento
 ```
 
@@ -944,7 +1055,41 @@ y obteniendo una respuesta JSON validada.
 
 - [Arquitectura del asistente](docs/arquitectura.md)
 - [Decisión de modelo y resultados](docs/decision-arquitectura.md)
+- [Decisiones de arquitectura](docs/decisiones.md)
+- [Limitaciones conocidas](docs/limitaciones.md)
 - [Visión del producto](docs/vision-producto.md)
+
+## Decisiones técnicas
+
+El detalle de las decisiones, sus alternativas y sus costos está en
+[docs/decisiones.md](docs/decisiones.md).
+
+- **Índice vectorial persistente (D-01).** Permite recuperar fragmentos y
+  conservarlos entre reinicios; los cambios del corpus requieren actualizar
+  y comprobar el índice.
+- **Modo real o simulado explícito (D-02).** El servicio no cambia de modo
+  ante una falla del proveedor.
+- **Contratos validados en la API (D-03).** Las entradas y errores siguen
+  esquemas comunes.
+- **Defensa documental en capas (D-04).** Se revisan preguntas, fragmentos,
+  citas y cifras; las validaciones tienen límites conocidos.
+- **Contexto de seguimiento en memoria por sesión (D-05).** Evita compartir
+  referentes entre sesiones; se pierde al reiniciar la API.
+- **Frontend y API en servicios separados (D-06).** La clave del modelo queda
+  en la API y no se entrega al navegador.
+- **Guía de endpoints junto a OpenAPI (D-07).** `docs/api.md` reúne ejemplos,
+  mientras FastAPI publica el esquema interactivo.
+
+## Limitaciones conocidas
+
+La [lista completa de limitaciones](docs/limitaciones.md) conserva el origen,
+el riesgo, el efecto y la decisión asociada a cada caso:
+
+- **LIM-01:** el contexto de seguimiento se pierde al reiniciar la API.
+- **LIM-02:** una falla o falta de cuota del proveedor interrumpe la consulta.
+- **LIM-03:** algunas afirmaciones cualitativas pueden requerir revisión.
+- **LIM-04:** el filtro de inyección reconoce patrones conocidos, no todas las variantes.
+- **LIM-05:** el índice debe actualizarse cuando cambia el corpus.
 
 ## Seguridad
 
@@ -1142,6 +1287,42 @@ el estado seguía siendo 405, pero faltaba el campo `codigo`.
 Después se restauraron los manejadores, volvieron a pasar las
 19 pruebas y se generó el reporte final con todos los casos en PASA.
 
+## Mitigación de alucinaciones — Core 43
+
+El registro de alucinaciones documenta los casos sin respaldo, las
+limitaciones de la validación y una consulta de comparación ejecutada con
+el RAG real. Para repetir las comprobaciones locales del Core 43, activa el
+entorno virtual e instala las dependencias de desarrollo si aún no están
+instaladas. Luego ejecuta:
+
+```bash
+python verificar_mitigaciones.py
+```
+
+El verificador agrupa 21 casos sobre inyección de prompt,
+filtrado de documentos, respuestas sin respaldo, errores del modelo e
+índice desactualizado. Incluye las sondas H-04 y H-05, que comprueban
+limitaciones conocidas. Para A-07 se simula la aceptación de la entrada y se comprueba
+que la API descarte una cifra sin respaldo. Una prueba independiente llama al filtro real con una consulta legítima
+y un encabezado inocuo que coincide con una regla. LIM-04 describe qué
+acredita cada prueba. No llama a Gemini ni a servicios remotos. El detalle
+de los casos y sus límites está en el
+[registro de alucinaciones](docs/registro_alucinaciones.md) y la
+[matriz de riesgos](docs/matriz-riesgos.md).
+
+## Decisiones y limitaciones — Core 45
+
+La [ficha de decisiones](docs/decisiones.md), el
+[registro de limitaciones](docs/limitaciones.md) y la
+[matriz de riesgos](docs/matriz-riesgos.md) reúnen la evidencia de esta
+actividad. Para comprobar los vínculos y las pruebas de cada riesgo,
+ejecuta desde la raíz con las dependencias de desarrollo instaladas:
+
+```bash
+python verificar_decisiones.py
+python verificar_riesgos.py
+```
+
 ## Docker — verificación inicial
 
 Se construyó la imagen `asistente-agendamiento:0.1` y se verificó
@@ -1161,3 +1342,52 @@ Para preparar el entorno local de desarrollo y pruebas:
 ```bash
 python -m pip install -r requirements-dev.txt
 ```
+
+## Evidencia de los requisitos del proyecto
+
+| Requisito | Dónde revisar |
+|---|---|
+| R1 · Aplicación funcional | Guías de instalación de este README y [registro de ejecución](docs/registro_ejecucion.md). |
+| R2 · LangChain | [Modelo de chat y ruta RAG](servicio/logica.py), [plantilla de chat](responder_corpus.py) y [recuperación](recuperar_corpus.py). Estos módulos contienen la evidencia de implementación. |
+| R3 · Cadena y RAG | [Flujo y decisiones](docs/arquitectura.md#flujo-de-una-consulta-documental). |
+| R4 · Prompts | [Plantilla de chat](responder_corpus.py) y [pruebas de roles](tests/parciales/test_prompt.py). |
+| R5 · Defensa | [Filtro](seguridad_rag.py), [plantilla delimitada](responder_corpus.py) y [pruebas de entrada](test_seguridad_preguntas.py). |
+| R6 · Corpus e índice | [Corpus](docs/corpus/), [indexador](indexar_corpus.py) y [búsqueda](recuperar_corpus.py). |
+| R7 · API | [Punto de entrada FastAPI](servicio/main.py) y [referencia HTTP](docs/api.md). |
+| R8 · Pruebas | [Pruebas locales](tests/) y `python -m pytest -v`. |
+| R9 · Documentación | [Arquitectura, flujo y decisiones](docs/arquitectura.md). |
+| R10 · Secretos | [Plantilla de configuración](.env.example) y [reglas de exclusión](.gitignore). |
+| R11 · Docker | [Dockerfile](Dockerfile), [Compose](compose.yml) y [ensayo registrado](docs/registro_ejecucion.md). |
+| R12 · Observabilidad | Resumen operativo en `logs/rag.jsonl` y registro de demostración descrito a continuación. |
+
+### Comprobar la actualización del índice
+
+Con el índice real inicializado y el perfil previsto, ejecuta dos veces
+`docker compose run --rm --no-deps api python indexar_corpus.py actualizar`.
+En la segunda ejecución sin cambios deben aparecer cero embeddings nuevos y
+cero fragmentos retirados. Comprueba los fragmentos y sus citas con
+`docker compose run --rm --no-deps api python recuperar_corpus.py "¿Cuánto cuesta la sesión familiar?" --k 2`
+para el perfil de fotografía.
+
+### Registro de demostración
+
+Cada consulta RAG completada reúne tiempos, tokens y costo en el evento
+`consulta_finalizada` de `logs/rag.jsonl`. Ese registro usa una huella
+para identificar la pregunta. Para obtener una línea con la pregunta
+ficticia completa, prepara el modo simulado y levántalo así:
+
+```bash
+REGISTRO_DEMO=1 PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait
+```
+
+Desde la interfaz, envía exactamente «¿Cuánto cuesta la sesión familiar?».
+Luego lee la última línea del archivo de evidencia:
+
+```bash
+docker compose exec api tail -n 1 /app/logs/consultas_demo.jsonl
+```
+
+Solo las preguntas fijas del guion generan ese archivo en modo simulado.
+Los campos de tokens y costo aparecen como `null` cuando el modelo
+simulado no informa consumo. El registro real guarda el consumo reportado
+por el proveedor y el costo estimado cuando puede calcularlo.

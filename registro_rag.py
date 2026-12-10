@@ -21,6 +21,7 @@ from responder_corpus import SIN_INFORMACION, construir_prompt, revisar_respuest
 
 from contextlib import contextmanager
 from time import perf_counter
+from threading import Lock
 
 import logging
 
@@ -35,6 +36,43 @@ from seguridad_rag import (
     filtrar_documentos_sospechosos,
     validar_pregunta_segura,
 )
+
+
+# Solo se guardan preguntas fijas del guion en el registro de demostración.
+# La lista evita que habilitar la opción exponga preguntas libres o contactos.
+PREGUNTAS_DEMO = frozenset({
+    "¿Cuánto cuesta la sesión familiar?",
+    "¿Cuánto dura la clase individual?",
+})
+_bloqueo_demo = Lock()
+
+
+def registrar_resumen_demo(pregunta, registro, metricas):
+    """Escribe una línea aparte para una consulta ficticia del modo simulado."""
+    if (
+        os.getenv("REGISTRO_DEMO") != "1"
+        or registro["modelo_solicitado"] != "simulado"
+        or pregunta not in PREGUNTAS_DEMO
+    ):
+        return
+
+    linea = json.dumps({
+        "timestamp": registro["timestamp"],
+        "trace_id": registro["trace_id"],
+        "pregunta": pregunta,
+        "abstencion": registro["abstencion"],
+        **metricas,
+    }, ensure_ascii=False) + "\n"
+
+    try:
+        with _bloqueo_demo:
+            ruta = RAIZ / "logs" / "consultas_demo.jsonl"
+            ruta.parent.mkdir(parents=True, exist_ok=True)
+            with ruta.open("a", encoding="utf-8") as archivo:
+                archivo.write(linea)
+    except OSError as error:
+        # Una falla del archivo de evidencia no interrumpe la consulta.
+        registrar_evento("registro_demo_fallido", tipo_error=type(error).__name__)
 
 
 @contextmanager
@@ -287,13 +325,25 @@ def registrar_consulta(almacen, modelo, pregunta, k=2, nombre_modelo=MODELO):
                 motivo="sin_fragmentos_utilizables",
             )
 
+        # El evento de cierre reúne las métricas de toda la consulta.
+        # El registro operativo identifica la entrada por su huella.
+        uso = registro["tokens"] or {}
+        metricas = {
+            "tiempos_ms": registro["tiempos_ms"],
+            "tiempo_total_ms": registro["tiempo_total_ms"],
+            "input_tokens": uso.get("input_tokens"),
+            "output_tokens": uso.get("output_tokens"),
+            "costo_generacion_estimado_usd": registro["costo_generacion_estimado_usd"],
+        }
         registrar_evento(
             "consulta_finalizada",
+            pregunta_huella=generar_huella(pregunta),
             fragmentos_recuperados=registro["fragmentos_recuperados"],
             fuentes_citadas=len(registro["fuentes_citadas"]),
             abstencion=registro["abstencion"],
-            tiempo_total_ms=registro["tiempo_total_ms"],
+            **metricas,
         )
+        registrar_resumen_demo(pregunta, registro, metricas)
 
         return registro
 

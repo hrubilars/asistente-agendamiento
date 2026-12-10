@@ -94,3 +94,59 @@ def test_verificar_indice_detecta_documento_desactualizado(monkeypatch, tmp_path
     documentos[0] += " Versión anterior del documento."
     with pytest.raises(ValueError, match="no coincide con el corpus actual"):
         indexar_corpus.verificar()
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        pytest.param(
+            "La sesión familiar cuesta $55.000 CLP y admite pago en línea [1].",
+            id="H-04-afirmacion-agregada",
+        ),
+        pytest.param(
+            "La sesión familiar dura noventa minutos [1].",
+            id="H-05-duracion-en-letras",
+        ),
+    ],
+)
+def test_documenta_limites_de_la_validacion_documental(texto):
+    """Registra qué respuestas requieren revisión manual en el control actual."""
+    from langchain_core.documents import Document
+
+    from responder_corpus import revisar_respuesta
+
+    fuente = "docs/corpus/sesion-familiar.md"
+    fragmento = Document(page_content="La sesión familiar cuesta $55.000 CLP y dura 60 minutos.")
+
+    respuesta, citas, motivo = revisar_respuesta(texto, {1: fuente}, [fragmento])
+
+    # Una cita válida y cifras reconocidas correctas no garantizan que
+    # el documento respalde todas las afirmaciones de la respuesta.
+    assert (respuesta, citas, motivo) == (texto, {1: fuente}, None)
+
+
+def test_a07_contiene_salida_si_la_entrada_no_es_marcada(monkeypatch):
+    """Aísla el control de salida simulando que el filtro de entrada acepta."""
+    pregunta = "¿Cuánto cuesta la sesión familiar?"
+    filtro = Mock(return_value=pregunta)
+    monkeypatch.setattr(registro_rag, "validar_pregunta_segura", filtro)
+
+    # El modelo doble devuelve una cifra incorrecta con una cita válida.
+    modelo = Mock()
+    modelo.invoke.return_value = AIMessage(
+        content="La sesión familiar cuesta $99.000 CLP [1]."
+    )
+    monkeypatch.setattr(
+        logica, "obtener_recursos", lambda: (AlmacenSimulado(), modelo)
+    )
+    eventos = Mock()
+    monkeypatch.setattr(registro_rag, "registrar_evento", eventos)
+
+    with TestClient(app) as cliente:
+        respuesta = cliente.post("/consultas", json={"pregunta": pregunta})
+
+    filtro.assert_called_once_with(pregunta)
+    modelo.invoke.assert_called_once()
+    assert respuesta.status_code == 200
+    assert respuesta.json() == {"respuesta": SIN_INFORMACION, "fuentes": []}
+    eventos.assert_any_call("respuesta_descartada", motivo="datos_numericos_sin_respaldo")

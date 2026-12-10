@@ -27,29 +27,32 @@ estas capacidades ya estén implementadas.
 
 ## Estado actual
 
-El proyecto funciona desde terminal e incluye:
+El producto ya reúne la consulta documental y la gestión de solicitudes
+en una aplicación web. El repositorio incluye:
 
-- Cliente de Gemini con manejo de errores, reintentos y costos estimados.
-- Consultas al catálogo y validación de respuestas JSON.
-- Agente con herramientas del catálogo y memoria durante la sesión.
-- RAG sobre cinco documentos de demostración.
-- Índice Chroma persistente con verificación y actualización incremental.
-- Respuestas documentales con citas y abstención cuando falta información.
-- Revisión de preguntas y filtrado de documentos sospechosos.
-- Evaluación de recuperación mediante precisión, recall y F1.
-- Logs JSON correlacionados mediante trace_id.
-- Medición de tiempos, tokens y costo estimado de generación.
-- Versionado de prompts y aprobación humana mediante LangGraph.
-- Pruebas automatizadas y un ensayo desde un clon limpio.
+- Interfaz React servida por Nginx y una API FastAPI en Docker Compose.
+- RAG con Chroma persistente, respuestas con citas y abstención cuando
+  los documentos no aportan información suficiente.
+- Dos perfiles de demostración, fotografía y profesor, seleccionados
+  por configuración; cada uno utiliza su propio catálogo y corpus.
+- Agenda SQLite con disponibilidad, solicitudes pendientes y decisiones
+  del profesional. La aprobación requiere una clave de demostración.
+- Seguimiento de la referencia al servicio durante la sesión de chat.
+- Revisión de preguntas y documentos, control de citas, versionado de
+  prompts y aprobación humana de cambios mediante LangGraph.
+- Registros estructurados con `trace_id`, consumo y costo estimado
+  de generación, sin guardar el texto completo de las consultas.
+- Pruebas automatizadas, escenarios HTTP, mediciones y registros de
+  ejecución documentados en `docs/`.
 
-Estas capacidades tienen diferentes entradas de ejecución, documentadas
-en el README. Todavía no forman una única interfaz de producto.
+El agente de terminal con herramientas del catálogo se conserva como
+un ejercicio separado. La API web usa el flujo documental y las
+herramientas de agenda de la aplicación.
 
-El agente con memoria consulta el catálogo JSON. Su integración con
-el RAG documental sigue pendiente como mejora opcional.
-
-Actualmente no consulta disponibilidad real ni registra, envía,
-modifica, cancela o confirma reservas.
+Los servicios, horarios, contactos y perfiles son datos ficticios.
+La aplicación no se conecta a calendarios externos ni procesa pagos.
+El cliente solicita una hora; el profesional conserva la decisión
+de confirmarla o rechazarla.
 
 ## Evolución prevista
 
@@ -58,35 +61,27 @@ modifica, cancela o confirma reservas.
 Miniaplicación Python con consumo de API, instrucciones de sistema,
 catálogo, procesamiento de respuestas y manejo de errores.
 
-### Gate 2 — Componentes implementados, entrega en preparación
+### Gate 2 — RAG documental
 
 RAG persistente, recuperación evaluada, respuestas con fuentes,
 seguridad, decisión de personalización, observabilidad y mediciones.
-
-También se implementó supervisión del prompt mediante LangGraph.
-El agente con memoria existe por separado; integrarlo con el RAG
-es una mejora opcional pendiente.
-
-El cierre de la entrega incluye actualizar la documentación
-y comprobar que las evidencias correspondan a la versión entregada.
+El repositorio conserva estas piezas y las integra con la API.
 
 ### Gate 3 — Integración del producto
 
-Progresión prevista hacia API, persistencia, interfaz y despliegue.
+La integración incluye API, persistencia, interfaz web, agenda y ejecución
+con Docker Compose. La revisión cruzada de instalación no es requerida,
+según la confirmación de la profesora. El autor hará un ensayo de instalación
+limpia. El único video de demostración se preparará para la rama `gate-3`,
+que se organizará como la versión de entrega tipo producción.
 
-Las tecnologías y funcionalidades concretas se confirmarán con los
-requisitos del curso y las decisiones del proyecto.
+## Límites del alcance actual
 
-## Decisiones pendientes
-
-- Tipo y alcance de la interfaz.
-- Fuente de disponibilidad: agenda propia o calendario externo.
-- Datos necesarios para gestionar una solicitud.
-- Reglas de confirmación, modificación y cancelación.
-- Acciones que requieren aprobación del profesional.
-- Ampliación del corpus de demostración a otros profesionales y servicios.
-- Almacenamiento, acceso y conservación de datos personales.
-- Entorno de despliegue y presupuesto de operación.
+- No incluye sincronización con calendarios externos, pagos ni cuentas
+  de usuario o panel comercial completo.
+- No incluye solicitudes de cambio o cancelación de reservas.
+- Opera con un perfil por instancia y datos de demostración; no procesa
+  información real de clientes.
 
 ## Criterios de éxito del producto
 
