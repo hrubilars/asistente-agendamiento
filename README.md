@@ -12,14 +12,25 @@ con servicios, precios y horarios ficticios. Los horarios y las solicitudes
 se guardan en SQLite. El profesional puede aprobar o rechazar una solicitud
 con su clave.
 
-## Aplicación con Docker Compose — Core 38
+## Gate 3 · Instalación y arranque con Docker Compose
+
+Para revisar el proyecto desde cero, empieza por el modo simulado.
+Permite comprobar la interfaz, las citas y la abstención sin una clave
+de Gemini. Usa el modo real para comprobar la recuperación con Chroma
+y Gemini o para la instalación cronometrada del criterio CA-12.
+
+Para revisar el alcance y los resultados, consulta la
+[ficha funcional](docs/ficha_diseno_funcional.md), la
+[matriz de pruebas](docs/matriz_pruebas.md) y el
+[registro de ejecución](docs/registro_ejecucion.md).
 
 ### 1. Requisitos
 
 - Git.
 - Docker con Docker Compose.
 - Conexión a internet.
-- Una clave de Gemini con acceso y cuota para los modelos utilizados.
+- Solo para el modo real: una clave de Gemini con acceso y cuota para
+  los modelos utilizados.
 - Puerto local 8088 disponible.
 
 Para esta modalidad no es necesario instalar Python ni Node en el equipo:
@@ -30,7 +41,8 @@ a profesionales independientes.
 
 ### 2. Configuración
 
-Clonar el repositorio y entrar en su carpeta:
+Ejecuta estos comandos desde una carpeta donde quieras guardar el clon,
+fuera de cualquier copia existente del proyecto:
 
 ```bash
 git clone --branch gate-3 https://github.com/hrubilars/asistente-agendamiento.git
@@ -43,7 +55,9 @@ Crear la configuración local, solo si todavía no existe:
 cp .env.example .env
 ```
 
-Editar `.env` y completar `GEMINI_API_KEY` con una clave válida.
+Para el modo simulado, deja `GEMINI_API_KEY` vacía. Para el modo real,
+complétala con una clave válida. Para las consultas de esta sección,
+usa `PERFIL_PROFESIONAL=fotografia`.
 No publicar este archivo ni incluirlo en capturas.
 
 Solo el servicio `api` recibe esta configuración. El frontend no recibe
@@ -55,7 +69,34 @@ Validar Compose sin imprimir la configuración:
 docker compose config --quiet
 ```
 
-### 3. Construcción y preparación del índice
+### 3. Cómo arrancar en modo simulado
+
+Desde la raíz del clon, ejecuta:
+
+```bash
+docker volume create asistente-agendamiento-indice
+PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait --wait-timeout 180
+```
+
+Compose requiere que exista el volumen externo del índice. En modo
+simulado basta crearlo vacío: el servicio usa ejemplos controlados.
+Si estás usando el mismo Docker que otra copia del proyecto, detén
+primero sus contenedores para liberar el puerto 8088. El volumen externo
+se comparte por nombre entre ambos clones.
+
+Comprueba la salud y abre [el chat](http://localhost:8088):
+
+```bash
+curl -fsS http://localhost:8088/api/salud
+```
+
+La respuesta esperada es `{"estado":"ok","modo_rag":"simulado"}`.
+Pregunta «¿Cuánto cuesta la sesión familiar y cuánto dura?». Debe
+responder $55.000 CLP, 60 minutos y citar `docs/corpus/sesion-familiar.md`.
+Luego pregunta «¿Cuál es la dirección exacta del estudio?». Debe indicar
+que le falta información y devolver la lista de fuentes vacía.
+
+### 4. Cómo arrancar en modo real
 
 Construir las imágenes:
 
@@ -91,7 +132,7 @@ La verificación reabre el índice y comprueba su correspondencia con el
 corpus sin recalcular embeddings. Si ya existe un índice válido,
 utilizar esta verificación y omitir la indexación inicial.
 
-### 4. Arranque y uso
+#### Arranque y comprobación
 
 Iniciar ambos servicios y esperar sus comprobaciones de salud:
 
@@ -121,11 +162,11 @@ Las consultas documentales utilizan Gemini y pueden consumir cuota.
 
 ### Prueba de instalación por otra persona (CA-12)
 
-Pide a otra persona que parta de un clon de la rama `gate-3`, en el commit
-que se va a evaluar,
-en un equipo con Docker, internet, el puerto 8088 libre y una clave de
-Gemini configurada según la sección 2. Si el índice no existe en ese
-equipo, debe crearlo como indica la sección 3.
+La instalación del autor desde un clon limpio sirve como ensayo. Para
+acreditar CA-12, otra persona debe repetirla en el commit que se va a
+evaluar. Necesita Docker, internet, el puerto 8088 libre y una clave de
+Gemini según la sección 2. Si el índice no existe, debe crearlo
+siguiendo los pasos del modo real.
 
 El cronómetro comienza al ejecutar `docker compose build` y termina
 cuando responde esta comprobación, después de levantar los servicios:
