@@ -276,3 +276,19 @@ La muestra respalda CA-11 y CA-14. La revisión de privacidad buscó
 coincidencias con los cinco contactos de prueba, las claves configuradas
 en el contenedor de revisión, las diez preguntas del banco y los
 documentos del corpus.
+
+## Instalación limpia con Docker — CA-12
+
+El 10 de diciembre de 2026 se probó el commit `16a7079` desde un clon
+nuevo de `main`, con `.env` copiado de la plantilla y el proyecto
+Compose `asistente-ca12` en modo simulado. Compose creó la red y los
+volúmenes internos del ensayo. El volumen externo del índice ya existía
+y el modo simulado no lo consultó.
+
+- Las dos imágenes se construyeron y ambos contenedores quedaron saludables.
+- `GET /api/salud` devolvió HTTP 200, estado `ok` y modo `simulado`.
+- `POST /api/consultas` devolvió HTTP 200. La respuesta indicó que la
+  sesión familiar cuesta $55.000 CLP y citó `docs/corpus/sesion-familiar.md`.
+
+El ensayo cumple CA-12 para el modo simulado. El proyecto Compose del
+ensayo se detuvo al finalizar.
