@@ -94,7 +94,7 @@ los componentes existentes de los pendientes de construcción.
 | Perfiles | Fotografía y profesor se seleccionan por configuración. Se comprobó que cada perfil usa su propio catálogo y corpus y que el profesor responde con sus fuentes en modo real y simulado. |
 | Agenda en Docker | Se verificó la disponibilidad, la creación y recuperación de una solicitud tras reiniciar, la autorización del profesional y la aprobación y el rechazo. La suite incluye diez escenarios de integridad y concurrencia. |
 | Agenda desde el chat | Los comandos explícitos invocan las herramientas de LangChain para consultar horarios y solicitar una hora. Se comprobó el flujo desde el navegador con el profesor en modo simulado. |
-| Validación final | Queda medir latencia y calidad documental, verificar privacidad y trazabilidad de la agenda, comprobar la instalación por otra persona y alinear el diagrama con la entrega. La consulta comparativa en modo real pasó tras un reintento de un HTTP 500. |
+| Validación final | Hay evidencia de latencia y calidad documental, privacidad y trazabilidad, persistencia de solicitudes, decisiones profesionales y uso de la agenda desde el chat. Siguen pendientes la prueba de transferencia por otra persona y el video breve de funcionamiento solicitado por la profesora. El diagrama se debe revisar frente a la versión final antes de entregar. |
 
 Los resultados manuales están en el [registro de ejecución](registro_ejecucion.md).
 
