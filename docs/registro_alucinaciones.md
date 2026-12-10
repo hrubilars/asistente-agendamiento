@@ -62,3 +62,17 @@ python verificar_mitigaciones.py
 python -m pytest -q test_integracion_seguridad_rag.py tests/test_core43.py
 python verificar_riesgos.py
 ```
+
+## Sondas de limitaciones del Core 43
+
+Estas sondas usan texto simulado y una fuente controlada. No llaman a Gemini.
+
+| Sonda | Qué pone a prueba | Resultado esperado con el control actual | Decisión |
+|---|---|---|---|
+| H-04 | Un precio correcto acompañado de una condición de pago ausente del fragmento. | La cifra tiene respaldo y la condición adicional pasa sin comprobarse. | Mantener revisión manual de afirmaciones cualitativas. |
+| H-05 | Una duración incorrecta escrita con palabras. | La expresión queda fuera de la extracción numérica y pasa sin comprobarse. | Mantener revisión manual de duraciones escritas con palabras. |
+
+Ambas sondas corresponden a LIM-03 y R3. Se pueden repetir con
+`python -m pytest -q tests/test_core43.py -k documenta_limites`.
+Si el control empieza a detectar una de ellas, corresponde actualizar la
+sonda y el registro de limitaciones junto con la mitigación.

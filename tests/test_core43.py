@@ -94,3 +94,32 @@ def test_verificar_indice_detecta_documento_desactualizado(monkeypatch, tmp_path
     documentos[0] += " Versión anterior del documento."
     with pytest.raises(ValueError, match="no coincide con el corpus actual"):
         indexar_corpus.verificar()
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        pytest.param(
+            "La sesión familiar cuesta $55.000 CLP y admite pago en línea [1].",
+            id="H-04-afirmacion-agregada",
+        ),
+        pytest.param(
+            "La sesión familiar dura noventa minutos [1].",
+            id="H-05-duracion-en-letras",
+        ),
+    ],
+)
+def test_documenta_limites_de_la_validacion_documental(texto):
+    """Registra qué respuestas requieren revisión manual en el control actual."""
+    from langchain_core.documents import Document
+
+    from responder_corpus import revisar_respuesta
+
+    fuente = "docs/corpus/sesion-familiar.md"
+    fragmento = Document(page_content="La sesión familiar cuesta $55.000 CLP y dura 60 minutos.")
+
+    respuesta, citas, motivo = revisar_respuesta(texto, {1: fuente}, [fragmento])
+
+    # Una cita válida y cifras reconocidas correctas no garantizan que
+    # el documento respalde todas las afirmaciones de la respuesta.
+    assert (respuesta, citas, motivo) == (texto, {1: fuente}, None)
