@@ -1187,65 +1187,9 @@ y el registro de costos, sin realizar llamadas a la API.
 
 El detalle está en el [registro del ensayo](docs/evaluaciones/ensayo-rate-limit.md).
 
-## Procesamiento de texto — Bloque 15
-
-`pipeline_texto.py` contiene las funciones de limpieza, tokenización
-y conteo de palabras.
-
-Pruebas locales, sin llamadas a la API:
-
-```bash
-python -m pytest test_pipeline_texto.py -v
-```
-
-Evaluación de tres respuestas reales del asistente contra referencias:
-
-```bash
-python evaluar_pipeline_texto.py
-```
-
-Esta evaluación consume tokens y guarda un registro nuevo en
-`docs/evaluaciones/`. Compara el texto antes y después de procesarlo;
-la coincidencia de palabras no garantiza que la respuesta sea correcta.
-
-Consultar la [revisión de resultados](docs/evaluaciones/revision-pipeline.md).
-
-## Métricas de texto — Bloque 16
-
-`metricas_texto.py` calcula coincidencias con repeticiones,
-precisión, cobertura y F1.
-
-Pruebas locales:
-
-```bash
-python -m pytest test_metricas_texto.py -v
-```
-
-Calcular métricas sobre las tres respuestas reales guardadas:
-
-```bash
-python evaluar_metricas_texto.py
-```
-
-Este comando no realiza nuevas llamadas a la API. Guarda las métricas,
-sus promedios y los casos ordenados por F1 en un registro nuevo.
-
-Consultar la [revisión de métricas](docs/evaluaciones/revision-metricas.md).
-
-## Revisión cualitativa — Bloque 17
-
-Se generaron veinte respuestas reales con métricas de texto.
-Se revisaron diez casos: cinco con menor F1 y cinco con mayor F1,
-aplicando corrección factual, completitud y contradicción.
-
-La revisión fue realizada con apoyo de IA y validada por el autor.
-
-- [Resultados](docs/evaluaciones/core17-resultados.json)
-- [Revisión manual](docs/evaluaciones/core17-revision-manual.json)
-- [Límites de la métrica](docs/limites_metrica.md)
-
-`revision_manual.py` registra las valoraciones acordadas y no
-realiza llamadas a la API ni sustituye la lectura de los casos.
+Las prácticas de procesamiento de texto, métricas y revisión cualitativa
+de los bloques 15 a 17 están en el
+[README de la rama main](https://github.com/hrubilars/asistente-agendamiento/blob/main/README.md#procesamiento-de-texto--bloque-15).
 
 ## Validación y pruebas HTTP — Bloque 36
 
