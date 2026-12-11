@@ -136,6 +136,12 @@ Decisión del profesional, enviada con el encabezado
 }
 ```
 
+## POST /consultas — pregunta bloqueada · HTTP 400
+
+Si el filtro de entrada bloquea la pregunta, la API devuelve
+`{"codigo":400,"mensaje":"La consulta fue bloqueada por el filtro de seguridad. Reformula tu pregunta."}`.
+El bloqueo ocurre antes de consultar la agenda, recuperar documentos o llamar al modelo.
+
 ## POST /consultas — entrada inválida · HTTP 422
 
 ```json

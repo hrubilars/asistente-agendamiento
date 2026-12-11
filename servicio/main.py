@@ -73,6 +73,10 @@ def salud():
     tags=["consultas"],
     summary="Consultar información del profesional",
     responses={
+        400: {
+            "model": ErrorRespuesta,
+            "description": "La pregunta fue bloqueada por el filtro de entrada.",
+        },
         # Sustituye en la documentación el error 422 predeterminado
         # por el formato que realmente devuelve nuestro servicio.
         422: {

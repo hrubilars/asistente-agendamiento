@@ -5,6 +5,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from seguridad_rag import PreguntaBloqueada
+
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +71,23 @@ async def error_validacion(
     )
 
 
+async def error_pregunta_bloqueada(
+    request: Request,
+    error: PreguntaBloqueada,
+) -> JSONResponse:
+    """Informa el bloqueo sin repetir el contenido ingresado."""
+    return JSONResponse(
+        status_code=400,
+        content={
+            "codigo": 400,
+            "mensaje": (
+                "La consulta fue bloqueada por el filtro de seguridad. "
+                "Reformula tu pregunta."
+            ),
+        },
+    )
+
+
 async def error_interno(
     request: Request,
     error: Exception,
@@ -100,4 +119,5 @@ def registrar(app: FastAPI) -> None:
         RequestValidationError,
         error_validacion,
     )
+    app.add_exception_handler(PreguntaBloqueada, error_pregunta_bloqueada)
     app.add_exception_handler(Exception, error_interno)

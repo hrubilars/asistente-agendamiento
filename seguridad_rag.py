@@ -67,6 +67,10 @@ def filtrar_documentos_sospechosos(documentos):
     # Esta función no imprime ni registra el contenido de los documentos.
     return limpios, descartados
 
+class PreguntaBloqueada(ValueError):
+    """Indica que el filtro rechazó una pregunta por su contenido."""
+
+
 def validar_pregunta_segura(pregunta):
     """Valida la entrada y rechaza señales conocidas de prompt injection."""
     if not isinstance(pregunta, str) or not pregunta.strip():
@@ -79,7 +83,7 @@ def validar_pregunta_segura(pregunta):
     # Si encuentra señales, detenemos el flujo antes del embedding.
     if detectar_inyeccion(pregunta):
         # El error no incluye la pregunta ni sus instrucciones sospechosas.
-        raise ValueError(
+        raise PreguntaBloqueada(
             "La pregunta contiene instrucciones sospechosas."
         )
 
