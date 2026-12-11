@@ -1,6 +1,6 @@
 # Arquitectura del asistente para profesionales independientes
 
-Documentación actualizada: 10 de diciembre de 2026.
+Documentación actualizada: 11 de diciembre de 2026.
 
 ## Objetivo
 
@@ -12,20 +12,26 @@ a profesionales de esa especialidad.
 
 ## Arquitectura de la aplicación
 
-El navegador accede al frontend React servido por Nginx. Nginx entrega
-la interfaz y reenvía las rutas `/api` a FastAPI. La API deriva las
-consultas documentales al RAG y las operaciones de agenda a SQLite.
+El navegador accede al selector de profesionales en React, servido por
+Nginx. Nginx dirige `/api` a la API principal y `/api-profesor` a la
+instancia del profesor. Ambas usan la misma imagen de FastAPI y derivan
+las consultas documentales al RAG y las operaciones de agenda a SQLite.
+La portada ofrece ambos chats cuando el perfil principal es fotografía.
+Cada chat conserva su conversación mientras la página esté abierta.
 
 ```mermaid
 flowchart TD
     A["Navegador"] --> B["React y Nginx"]
-    B --> C["FastAPI"]
+    B -->|/api| C["FastAPI · Perfil principal"]
+    B -->|/api-profesor| P["FastAPI · Profesor"]
     C --> D{"Tipo de operación"}
+    P --> D
     D -->|Consulta| E["RAG: seguridad, Chroma, Gemini y citas"]
     D -->|Agenda| F["SQLite: horarios, solicitudes y decisiones"]
     E --> G["Respuesta y fuentes"]
     F --> H["Resultado de la operación"]
-    C --> I["Logs con trace_id"]
+    C --> I["Logs de la API principal"]
+    P --> J["Logs de la API del profesor"]
 ```
 
 La API expone `GET /salud`, `POST /consultas`, `GET /disponibilidad`,
@@ -62,11 +68,13 @@ o la respuesta no cumple los controles, el asistente se abstiene.
 ## Documentos e índice
 
 Hay corpus de demostración para fotografía y para profesor particular.
-Cada perfil usa cinco documentos bajo `docs/corpus/`; el perfil se elige
-mediante configuración externa.
-
-El índice Chroma se guarda localmente en `vectorstore/`, excluido de Git.
-En una instalación nueva debe construirse siguiendo el README.
+Cada perfil usa cinco documentos bajo `docs/corpus/`. Compose comparte
+el volumen `indice` entre ambas instancias. Fotografía usa
+`/app/vectorstore` y el profesor `/app/vectorstore/profesor`. En modo
+real, construye el índice de cada perfil que vayas a usar siguiendo el
+README. La agenda usa archivos SQLite separados por perfil dentro del
+volumen `configuracion`. Cada instancia tiene su propio volumen de
+registros, con eventos correlacionados por `trace_id`.
 
 La verificación permite reabrir el índice sin recalcular los embeddings
 del corpus. La actualización conserva los fragmentos sin cambios y

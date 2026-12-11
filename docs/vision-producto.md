@@ -33,8 +33,8 @@ en una aplicación web. El repositorio incluye:
 - Interfaz React servida por Nginx y una API FastAPI en Docker Compose.
 - RAG con Chroma persistente, respuestas con citas y abstención cuando
   los documentos no aportan información suficiente.
-- Dos perfiles de demostración, fotografía y profesor, seleccionados
-  por configuración; cada uno utiliza su propio catálogo y corpus.
+- Selector de Fotografía y Profesor particular desde la portada, con
+  catálogo, corpus y conversación propios para cada perfil.
 - Agenda SQLite con disponibilidad, solicitudes pendientes y decisiones
   del profesional. La aprobación requiere una clave de demostración.
 - Seguimiento de la referencia al servicio durante la sesión de chat.

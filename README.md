@@ -99,7 +99,7 @@ Las limitaciones conocidas, sus efectos y decisiones asociadas están en
 ### Problemas frecuentes
 
 Si el puerto 8088 está ocupado, libera ese puerto antes de iniciar Compose. Si
-la API no está saludable, revisa `docker compose logs --tail 60 api frontend`.
+la API no está saludable, revisa `docker compose logs --tail 60 api api-profesor frontend`.
 Si la consulta no encuentra información, confirma el perfil activo y que el
 índice corresponda al corpus configurado.
 
@@ -176,8 +176,8 @@ cp .env.example .env
 Para el modo simulado, deja `GEMINI_API_KEY` vacía. Para el modo real,
 complétala con una clave válida. No publiques `.env` ni lo incluyas en capturas.
 
-Solo el servicio `api` recibe esta configuración. El frontend no recibe
-la clave de Gemini.
+Los servicios `api` y `api-profesor` leen `.env` al arrancar. El frontend
+solo recibe el perfil principal como parámetro de compilación.
 
 Validar Compose sin imprimir la configuración:
 
@@ -291,23 +291,24 @@ instalación; no requiere una revisión por otra persona.
 
 | Elemento | Función |
 |---|---|
-| `frontend` | Nginx entrega la interfaz React y dirige `/api/` hacia FastAPI. |
-| `api` | FastAPI valida la pregunta y ejecuta el RAG. |
-| Volumen `indice` | Conserva el índice de Chroma. |
-| Volumen `registros` | Conserva los logs del RAG. |
-| Volumen `configuracion` | Conserva la configuración local escrita por la aplicación. |
+| `frontend` | Sirve React y dirige `/api/` a `api` y `/api-profesor/` a `api-profesor`. |
+| `api` | Ejecuta FastAPI con el perfil principal, fotografía por defecto. |
+| `api-profesor` | Reutiliza la imagen de FastAPI con el perfil profesor fijo. |
+| Volumen `indice` | Guarda los índices de Chroma en rutas por perfil. |
+| Volúmenes `registros` y `registros-profesor` | Guardan los logs de cada instancia por separado. |
+| Volumen `configuracion` | Guarda la configuración local y el archivo SQLite de agenda de cada perfil. |
 
 El navegador accede al puerto 8088. La API utiliza el puerto 8000
 dentro de la red de Compose y no publica un puerto propio en el equipo.
 
-El frontend espera a que la API supere su HEALTHCHECK antes de arrancar.
+El frontend espera a que ambas instancias superen su HEALTHCHECK antes de arrancar.
 La salud de la API comprueba el servidor HTTP; no garantiza que
 Gemini y el índice estén disponibles.
 
 Consultar los registros:
 
 ```bash
-docker compose logs --tail 60 api frontend
+docker compose logs --tail 60 api api-profesor frontend
 ```
 
 Detener y retirar los contenedores y la red de Compose:
@@ -325,9 +326,10 @@ los archivos equivalentes del equipo anfitrión.
 
 ### Elegir el profesional de la demostración
 
-La API y el indexador leen `PERFIL_PROFESIONAL` al iniciar. En el archivo
-`.env`, usa `fotografia` (valor inicial) o `profesor`. Ambos modos del
-RAG respetan esta selección. Al cambiarla, recrea el servicio con Compose.
+Con `PERFIL_PROFESIONAL=fotografia` (valor inicial), la portada permite
+[elegir entre los dos profesionales](#elegir-un-profesional-desde-el-inicio).
+Para probar el profesor en la ruta principal `/api`, selecciona
+`PERFIL_PROFESIONAL=profesor` y vuelve a construir el frontend con Compose.
 
 Para probar el segundo perfil sin llamadas a Gemini, configura
 `PERFIL_PROFESIONAL=profesor` y ejecuta:

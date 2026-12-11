@@ -74,18 +74,22 @@ consideradas y el costo aceptado en cada caso.
 - **Costo:** El referente se pierde al reiniciar el proceso; en ese caso la
   API pide identificar nuevamente el servicio (LIM-01).
 
-## D-06 Dos servicios en Docker Compose
+## D-06 Frontend y API en Docker Compose
 
 - **Estado:** vigente
 - **Contexto:** La interfaz necesita servir los archivos de React y enviar las
   peticiones a FastAPI sin recibir la clave del modelo.
-- **Decisión:** Nginx sirve el frontend y reenvía `/api/` al servicio FastAPI
-  por la red interna de Docker Compose.
+- **Decisión:** Nginx sirve el frontend y reenvía `/api/` y `/api-profesor/`
+  por la red interna de Docker Compose. Las dos instancias reutilizan la
+  misma imagen de FastAPI, con un perfil por proceso y su propio registro.
 - **Alternativas descartadas:** Incluir la clave en el frontend la expondría
   al navegador. Servir una sola página desde FastAPI no comprobaría la
-  comunicación entre los dos servicios.
-- **Costo:** Se construyen y mantienen dos imágenes y el frontend depende de
-  que la API esté disponible.
+  comunicación entre los contenedores. Resolver ambos perfiles dentro
+  de una misma API exigiría seleccionar el corpus, la agenda y el
+  contexto de sesión en cada petición.
+- **Costo:** Se construyen dos imágenes y se ejecutan tres contenedores.
+  El frontend espera la salud de ambas APIs. En modo real, cada perfil
+  necesita su índice preparado para responder consultas documentales.
 
 ## D-07 Referencia de API en Markdown además de OpenAPI
 

@@ -88,7 +88,7 @@ Fuente editable: [draw.io](diagrama_arquitectura_gate3.drawio).
 | Componente | Estado y evidencia |
 |---|---|
 | Atención documental | RAG persistente con citas y abstención. FastAPI y React conservan el servicio de referencia durante la sesión. Se comprobó el seguimiento y el aislamiento de sesiones en modo real y simulado. |
-| Perfiles | Fotografía y profesor se seleccionan por configuración. Se comprobó que cada perfil usa su propio catálogo y corpus y que el profesor responde con sus fuentes en modo real y simulado. |
+| Perfiles | La portada permite elegir Fotografía o Profesor particular con la configuración principal de fotografía. Cada instancia conserva su catálogo y corpus. Se comprobó el selector con ambos perfiles en modo simulado y el perfil profesor también cuenta con evidencia individual en modo real. |
 | Agenda en Docker | El registro documenta disponibilidad, persistencia, autorización, aprobación y rechazo. El 10 de diciembre se ejecutaron 14 casos de `tests/test_agenda.py`: pasaron las cuatro validaciones de datos obligatorios de CA-05 y los diez escenarios de integridad y concurrencia de CA-13. |
 | Agenda desde el chat | Los comandos explícitos invocan las herramientas de LangChain para consultar horarios y solicitar una hora. Se comprobó el flujo desde el navegador con el profesor en modo simulado. |
 | Validación final | Hay evidencia de latencia y calidad documental, privacidad y trazabilidad, persistencia de solicitudes, decisiones profesionales y uso de la agenda desde el chat. El diagrama ya representa los servicios implementados. La instalación limpia queda como comprobación del autor. El único video de demostración se preparará para la rama `gate-3`. |
