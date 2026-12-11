@@ -61,4 +61,4 @@ ENTREGABLES = [('Codigo y contenedor', ['Dockerfile', 'compose.yml', 'servicio/m
  ('Matrices de prueba y riesgo',
   ['docs/matriz_pruebas.md', 'docs/matriz-riesgos.md']),
  ('Demo en vivo', ['ensayo_demo.py', 'docs/demo_respaldo.md']),
- ('Presentacion ejecutiva', ['docs/defensa.md'])]
+ ('Presentacion ejecutiva', ['docs/presentacion_gate3.pdf'])]

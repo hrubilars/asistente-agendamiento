@@ -22,6 +22,7 @@ límites y evidencias.
 ## Entrega Gate 3
 
 - [Informe de preentrega y su alcance](docs/gate3.md)
+- [Presentación ejecutiva (PDF)](docs/presentacion_gate3.pdf)
 - [Guion de defensa](docs/defensa.md)
 - [Respaldo de la demostración](docs/demo_respaldo.md)
 - [Evidencia de los requisitos](#evidencia-de-los-requisitos-del-proyecto)
