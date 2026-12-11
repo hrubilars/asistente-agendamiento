@@ -364,3 +364,43 @@ un costo estimado de generación de USD 0,0001614. La recuperación tomó
 con un total de 3420,74 ms. La pregunta quedó identificada por su huella.
 La evidencia con el texto ficticio completo corresponde al registro de
 demostración en modo simulado.
+
+## Regresión y casos de borde del selector de profesionales
+
+La revisión se hizo sobre `30dea12` en `gate-3`, con los dos perfiles
+en Docker en modo simulado y acceso por Nginx. En el navegador se abrió
+Fotografía, se consultó el precio de la sesión familiar y luego se abrió
+Profesor particular para consultar la duración de la clase individual.
+Cada chat devolvió su propia ficha. Al volver a Fotografía se conservó
+la primera conversación sin mostrar los mensajes del profesor.
+
+| Comprobación | Resultado |
+|---|---|
+| Suite Python | 213 aprobadas, 17 advertencias, 0 fallos. |
+| Casos HTTP de borde | 60 de 60, 30 por perfil. Incluyeron Swagger y OpenAPI, JSON inválido, longitudes 2/3/500/501, sesiones vacías y de 128/129 caracteres, fechas y horas inválidas, errores 404/405, abstención y consultas por servicios del otro perfil. |
+| Consultas intercaladas | 32 de 32. Dieciséis conversaciones con una pregunta inicial y una de seguimiento, repartidas entre los dos perfiles. Cada respuesta conservó la fuente esperada. |
+| Regresión de la ruta original | `python verificar_ejecucion.py`: 5 de 5 comprobaciones y 14 de 14 escenarios en dos corridas. |
+| Frontend | Compilación y lint aprobados. |
+
+### Hallazgo y corrección del límite de texto
+
+Una pregunta de 251 emojis era rechazada por el cliente JavaScript y
+aceptada por la API con HTTP 200. El navegador contaba unidades UTF-16
+y FastAPI contaba puntos de código. El formulario y el cliente usan
+ahora el mismo contador después de quitar espacios exteriores. Al
+superar el límite, el formulario informa cuánto texto se ingresó y
+deshabilita el envío hasta que la pregunta se acorte.
+
+La regresión se puede repetir con
+`node --test frontend/tests/longitud-pregunta.test.js`. Las tres pruebas
+comprueban el conteo, los bordes con letras y emojis, y que el cliente
+envía 251 emojis pero rechaza 501 antes de llamar a la API.
+
+Tras reconstruir Docker, se comprobó en el chat de Fotografía que 251
+emojis se cuentan como 251 y se envían. El asistente se abstuvo, como
+era esperable para una consulta compuesta solo por emojis. Con 501,
+el formulario mostró el aviso para acortar la pregunta y deshabilitó
+el botón Consultar.
+
+La corrida de dos perfiles no usó Gemini. La ejecución simultánea con
+ambos índices reales queda fuera del alcance de esta evidencia.
