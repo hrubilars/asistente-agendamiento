@@ -25,13 +25,26 @@ export async function obtenerSalud(base = BASE) {
   return datos
 }
 
+export const PREGUNTA_MINIMA = 3
+export const PREGUNTA_MAXIMA = 500
+
+export function longitudPregunta(pregunta) {
+  // FastAPI cuenta puntos de código. length en JavaScript cuenta unidades
+  // UTF-16 y puede sumar dos por un solo emoji.
+  return Array.from(pregunta.trim()).length
+}
+
+export function preguntaTieneLongitudValida(longitud) {
+  return longitud >= PREGUNTA_MINIMA && longitud <= PREGUNTA_MAXIMA
+}
+
 // Envía una pregunta y devuelve la respuesta documental del backend.
 export async function consultarAsistente(pregunta, idSesion, base = BASE, signal) {
   // Eliminamos espacios exteriores antes de validar y enviar.
   const texto = pregunta.trim()
 
-  if (texto.length < 3 || texto.length > 500) {
-    throw new Error('Escribe una pregunta de entre 3 y 500 caracteres.')
+  if (!preguntaTieneLongitudValida(longitudPregunta(texto))) {
+    throw new Error(`Escribe una pregunta de entre ${PREGUNTA_MINIMA} y ${PREGUNTA_MAXIMA} caracteres.`)
   }
 
   let respuesta

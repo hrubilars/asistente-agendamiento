@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { consultarAsistente, obtenerSalud } from './api/cliente.js'
+import {
+  consultarAsistente, longitudPregunta, obtenerSalud,
+  PREGUNTA_MAXIMA, PREGUNTA_MINIMA, preguntaTieneLongitudValida,
+} from './api/cliente.js'
 import './App.css'
 
 const MENSAJES = {
@@ -102,8 +105,8 @@ function ChatProfesional({ profesional, volver }) {
     }
   }
 
-  const longitud = pregunta.trim().length
-  const preguntaValida = longitud >= 3 && longitud <= 500
+  const longitud = longitudPregunta(pregunta)
+  const preguntaValida = preguntaTieneLongitudValida(longitud)
 
   return (
     <main className="pantalla">
@@ -202,14 +205,15 @@ function ChatProfesional({ profesional, volver }) {
             onChange={(evento) => setPregunta(evento.target.value)}
             placeholder="¿Qué servicios ofrece el profesional?"
             rows={4}
-            maxLength={500}
             required
             disabled={consultando}
             aria-describedby={`${id}-ayuda`}
           />
 
           <p id={`${id}-ayuda`} className="nota">
-            Entre 3 y 500 caracteres. {longitud}/500.
+            Entre {PREGUNTA_MINIMA} y {PREGUNTA_MAXIMA} caracteres.
+            {' '}{longitud}/{PREGUNTA_MAXIMA}.
+            {longitud > PREGUNTA_MAXIMA && ' Acorta la pregunta para poder enviarla.'}
             Puedes hacer preguntas sobre el último servicio mencionado.
             Recarga la página para iniciar otra conversación.
           </p>
