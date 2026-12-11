@@ -16,6 +16,10 @@ RUN npm ci
 # .dockerignore excluye node_modules, dist y archivos privados.
 COPY . .
 
+# El despliegue anterior puede elegir profesor como API principal.
+# El frontend usa el mismo valor para rotular ese recorrido correctamente.
+ARG VITE_PERFIL_PRINCIPAL=fotografia
+
 # Genera los archivos estáticos dentro de /app/dist.
 RUN npm run build
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { consultarAsistente, obtenerSalud } from './api/cliente.js'
 import './App.css'
 
@@ -8,7 +8,31 @@ const MENSAJES = {
   error: 'No se pudo conectar con la API',
 }
 
-function App() {
+const PROFESIONALES = {
+  fotografia: {
+    nombre: 'Fotografía',
+    detalle: 'Consulta por sesiones familiares y retratos profesionales.',
+    base: '/api',
+    sugerencias: ['¿Cuánto cuesta la sesión familiar?', '¿Cuánto dura un retrato profesional?'],
+  },
+  profesor: {
+    nombre: 'Profesor particular',
+    detalle: 'Pregunta por clases individuales, modalidad y horarios.',
+    base: '/api-profesor',
+    sugerencias: ['¿Cuánto dura la clase individual?', '¿Cuál es la modalidad de las clases?'],
+  },
+}
+
+// Si se usa el despliegue anterior con profesor como perfil principal,
+// solo se muestra ese chat y se sigue usando la ruta histórica.
+const PERFILES = import.meta.env.VITE_PERFIL_PRINCIPAL === 'profesor'
+  ? [['profesor', { ...PROFESIONALES.profesor, base: '/api' }]]
+  : Object.entries(PROFESIONALES)
+
+function ChatProfesional({ profesional, volver }) {
+  const id = useId()
+  const consultaActiva = useRef(null)
+
   // Todas las preguntas de esta página comparten un identificador.
   // Recargar o abrir otra pestaña inicia una conversación nueva.
   const [idSesion] = useState(() => crypto.randomUUID())
@@ -28,7 +52,7 @@ function App() {
 
     async function comprobarConexion() {
       try {
-        const datos = await obtenerSalud()
+        const datos = await obtenerSalud(profesional.base)
 
         if (activo) {
           setModo(datos.modo_rag)
@@ -44,8 +68,9 @@ function App() {
     // Evita actualizar el componente si ya dejó de estar montado.
     return () => {
       activo = false
+      consultaActiva.current?.abort()
     }
-  }, [])
+  }, [profesional.base])
 
   async function enviarConsulta(evento) {
     // El formulario se procesa con JavaScript, sin recargar la página.
@@ -53,21 +78,27 @@ function App() {
 
     if (consultando) return
 
+    const control = new AbortController()
+    consultaActiva.current = control
     setConsultando(true)
     setError('')
     const texto = pregunta.trim()
 
     try {
-      const datos = await consultarAsistente(texto, idSesion)
+      const datos = await consultarAsistente(texto, idSesion, profesional.base, control.signal)
+      if (control.signal.aborted) return
       // Cada respuesta conserva las fuentes que respaldan ese turno.
       // Si falla la petición, la pregunta queda escrita para reintentar.
       setTurnos((anteriores) => [...anteriores, { pregunta: texto, ...datos }])
       setPregunta('')
     } catch (fallo) {
-      setError(fallo.message)
+      if (!control.signal.aborted) setError(fallo.message)
     } finally {
       // Se ejecuta tanto si la consulta funciona como si falla.
-      setConsultando(false)
+      if (consultaActiva.current === control) {
+        consultaActiva.current = null
+        setConsultando(false)
+      }
     }
   }
 
@@ -76,12 +107,16 @@ function App() {
 
   return (
     <main className="pantalla">
-      <section className="tarjeta" aria-labelledby="titulo">
+      <section className="tarjeta" aria-labelledby={`${id}-titulo`}>
         <p className="etiqueta">
           Asistente para profesionales independientes
         </p>
 
-        <h1 id="titulo">Atención y agendamiento</h1>
+        <button type="button" className="boton-secundario" onClick={() => {
+          consultaActiva.current?.abort()
+          volver()
+        }}>Cambiar profesional</button>
+        <h1 id={`${id}-titulo`}>Asistente de {profesional.nombre}</h1>
 
         <p>
           Consulta servicios y condiciones con información respaldada
@@ -146,12 +181,23 @@ function App() {
           ))}
         </div>
 
+        {turnos.length === 0 && (
+          <div className="preguntas-sugeridas" aria-label="Preguntas sugeridas">
+            {profesional.sugerencias.map((sugerencia) => (
+              <button key={sugerencia} type="button" className="boton-secundario"
+                disabled={consultando} onClick={() => setPregunta(sugerencia)}>
+                {sugerencia}
+              </button>
+            ))}
+          </div>
+        )}
+
         <form onSubmit={enviarConsulta} className="formulario">
-          <label htmlFor="pregunta">¿Qué necesitas saber?</label>
+          <label htmlFor={`${id}-pregunta`}>¿Qué necesitas saber?</label>
 
           {/* El estado conserva lo escrito y actualiza la pantalla. */}
           <textarea
-            id="pregunta"
+            id={`${id}-pregunta`}
             value={pregunta}
             onChange={(evento) => setPregunta(evento.target.value)}
             placeholder="¿Qué servicios ofrece el profesional?"
@@ -159,10 +205,10 @@ function App() {
             maxLength={500}
             required
             disabled={consultando}
-            aria-describedby="ayuda-pregunta"
+            aria-describedby={`${id}-ayuda`}
           />
 
-          <p id="ayuda-pregunta" className="nota">
+          <p id={`${id}-ayuda`} className="nota">
             Entre 3 y 500 caracteres. {longitud}/500.
             Puedes hacer preguntas sobre el último servicio mencionado.
             Recarga la página para iniciar otra conversación.
@@ -196,6 +242,46 @@ function App() {
       </section>
     </main>
   )
+}
+
+function App() {
+  const [seleccion, setSeleccion] = useState(null)
+  const [visitados, setVisitados] = useState([])
+
+  function abrirChat(perfil) {
+    setVisitados((anteriores) => anteriores.includes(perfil) ? anteriores : [...anteriores, perfil])
+    setSeleccion(perfil)
+  }
+
+  return <>
+    <div hidden={seleccion !== null}>
+      <main className="pantalla">
+        <section className="tarjeta portada" aria-labelledby="titulo-portada">
+          <h1 id="titulo-portada">¿Con quién quieres hablar?</h1>
+          <p>Elige un perfil para consultar sus servicios o pedir una hora.</p>
+          <div className="perfiles">
+            {PERFILES.map(([perfil, profesional]) => (
+              <article className="perfil" key={perfil}>
+                <h2>{profesional.nombre}</h2>
+                <p>{profesional.detalle}</p>
+                <button type="button" className="boton-perfil"
+                  aria-label={`Abrir chat: ${profesional.nombre}`}
+                  onClick={() => abrirChat(perfil)}>
+                  Abrir chat
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+    {/* Cada chat conserva su sesión y sus mensajes al volver a la portada. */}
+    {PERFILES.filter(([perfil]) => visitados.includes(perfil)).map(([perfil, profesional]) => (
+      <div key={perfil} hidden={seleccion !== perfil}>
+        <ChatProfesional profesional={profesional} volver={() => setSeleccion(null)} />
+      </div>
+    ))}
+  </>
 }
 
 export default App

@@ -1,6 +1,6 @@
 services:
   api:
-    environment:
+    environment: &modo_simulado
       # Activa expresamente los componentes deterministas.
       RAG_MODO: simulado
       # Habilita el JSONL de evidencia solo si se solicita al levantar Compose.
@@ -9,3 +9,5 @@ services:
       # Sobrescribe la clave aportada por env_file con un valor vacío.
       # Esta ejecución no necesita credenciales de Gemini.
       GEMINI_API_KEY: ""
+  api-profesor:
+    environment: *modo_simulado

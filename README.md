@@ -1371,6 +1371,25 @@ cero fragmentos retirados. Comprueba los fragmentos y sus citas con
 `docker compose run --rm --no-deps api python recuperar_corpus.py "¿Cuánto cuesta la sesión familiar?" --k 2`
 para el perfil de fotografía.
 
+### Elegir un profesional desde el inicio
+
+Con el perfil principal de fotografía, abre `http://localhost:8088` y
+elige Fotografía o Profesor particular. Nginx conserva `/api` para la
+instancia principal y dirige `/api-profesor` a la segunda instancia.
+Cada perfil conserva sus documentos, su índice y su archivo de agenda.
+El chat mantiene una conversación por perfil mientras la página esté abierta.
+
+En modo simulado ambos perfiles funcionan sin un índice preparado. En
+modo real, si todavía no has creado el índice del profesor, ejecútalo una vez:
+
+```bash
+docker compose run --rm --no-deps api-profesor python indexar_corpus.py indexar
+```
+
+Si ya existe, usa el subcomando `verificar` o `actualizar` según corresponda.
+Si arrancas con `PERFIL_PROFESIONAL=profesor`, la ruta principal conserva
+ese perfil y la portada muestra solo el chat del profesor.
+
 ### Registro de demostración
 
 Cada consulta RAG completada reúne tiempos, tokens y costo en el evento

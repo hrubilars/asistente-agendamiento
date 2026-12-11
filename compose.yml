@@ -2,7 +2,7 @@
 name: asistente-agendamiento
 
 services:
-  api:
+  api: &api_base
     # Construye el backend utilizando el Dockerfile de la raíz.
     build:
       context: .
@@ -39,11 +39,27 @@ services:
     # Reutiliza el HEALTHCHECK definido en el Dockerfile del backend.
     restart: unless-stopped
 
+  api-profesor:
+    # Misma imagen, con otro perfil y su propio registro de consultas.
+    <<: *api_base
+    environment:
+      RAG_MODO: real
+      UVICORN_ROOT_PATH: /api-profesor
+      PERFIL_PROFESIONAL: profesor
+    volumes:
+      # El índice del profesor usa vectorstore/profesor. SQLite selecciona
+      # un archivo por perfil dentro del volumen de configuración existente.
+      - indice:/app/vectorstore
+      - registros-profesor:/app/logs
+      - configuracion:/app/.local
+
   frontend:
     # Este contexto utiliza el Dockerfile y .dockerignore del frontend.
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      args:
+        VITE_PERFIL_PRINCIPAL: ${PERFIL_PROFESIONAL:-fotografia}
 
     image: asistente-frontend:0.2
 
@@ -60,6 +76,9 @@ services:
         # Si reiniciamos la API mediante Compose, también se reinicia
         # el frontend para restablecer su conexión con el backend.
         restart: true
+      api-profesor:
+        condition: service_healthy
+        restart: true
 
     restart: unless-stopped
 
@@ -69,6 +88,7 @@ volumes:
     external: true
     name: asistente-agendamiento-indice
 
-  # Compose crea estos dos volúmenes en el primer arranque.
+  # Compose crea los volúmenes internos en el primer arranque.
   registros:
+  registros-profesor:
   configuracion:

@@ -4,8 +4,8 @@ const BASE = '/api'
 
 // Esta comprobación solo verifica que el servidor HTTP responde.
 // No consulta documentos ni realiza llamadas a Gemini.
-export async function obtenerSalud() {
-  const respuesta = await fetch(`${BASE}/salud`, {
+export async function obtenerSalud(base = BASE) {
+  const respuesta = await fetch(`${base}/salud`, {
     signal: AbortSignal.timeout(5000),
   })
 
@@ -26,7 +26,7 @@ export async function obtenerSalud() {
 }
 
 // Envía una pregunta y devuelve la respuesta documental del backend.
-export async function consultarAsistente(pregunta, idSesion) {
+export async function consultarAsistente(pregunta, idSesion, base = BASE, signal) {
   // Eliminamos espacios exteriores antes de validar y enviar.
   const texto = pregunta.trim()
 
@@ -37,7 +37,7 @@ export async function consultarAsistente(pregunta, idSesion) {
   let respuesta
 
   try {
-    respuesta = await fetch(`${BASE}/consultas`, {
+    respuesta = await fetch(`${base}/consultas`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -48,9 +48,12 @@ export async function consultarAsistente(pregunta, idSesion) {
       // La búsqueda y la generación tardan más que comprobar /salud.
       // Este límite detiene la espera del navegador; no garantiza
       // cancelar una generación que ya comenzó en el servidor.
-      signal: AbortSignal.timeout(120000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(120000)])
+        : AbortSignal.timeout(120000),
     })
   } catch (error) {
+    if (signal?.aborted) throw error
     if (error.name === 'TimeoutError') {
       throw new Error(
         'La consulta superó el tiempo de espera. Intenta más tarde.',
