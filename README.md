@@ -1341,10 +1341,11 @@ ese perfil y la portada muestra solo el chat del profesor.
 Cada consulta RAG completada reúne tiempos, tokens y costo en el evento
 `consulta_finalizada` de `logs/rag.jsonl`. Ese registro usa una huella
 para identificar la pregunta. Para obtener una línea con la pregunta
-ficticia completa, prepara el modo simulado y levántalo así:
+ficticia completa y las métricas de Gemini, configura la clave y prepara
+el índice como se describe en la guía de Docker. Luego levanta el modo real:
 
 ```bash
-REGISTRO_DEMO=1 PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml -f compose.pruebas.yml up -d --build --wait
+REGISTRO_DEMO=1 PERFIL_PROFESIONAL=fotografia docker compose -f compose.yml up -d --build --wait
 ```
 
 Desde la interfaz, envía exactamente «¿Cuánto cuesta la sesión familiar?».
@@ -1354,7 +1355,8 @@ Luego lee la última línea del archivo de evidencia:
 docker compose exec api tail -n 1 /app/logs/consultas_demo.jsonl
 ```
 
-Solo las preguntas fijas del guion generan ese archivo en modo simulado.
-Los campos de tokens y costo aparecen como `null` cuando el modelo
-simulado no informa consumo. El registro real guarda el consumo reportado
-por el proveedor y el costo estimado cuando puede calcularlo.
+El archivo solo admite las preguntas fijas del guion con `REGISTRO_DEMO=1`.
+Incluye el modelo para distinguir una consulta real de una simulada.
+Los tokens y el costo aparecen como `null` cuando el modelo no informa
+consumo. Para ensayar sin llamadas a Gemini, añade `-f compose.pruebas.yml`
+antes de `up` en el mismo comando.

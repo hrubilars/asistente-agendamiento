@@ -114,3 +114,49 @@ def test_registra_consumo_antes_de_validar(
     else:
         assert registro["respuesta"] == respuesta
         assert nombres.index("consumo_llm") < nombres.index("consulta_finalizada")
+
+@pytest.mark.parametrize(
+    "modelo, activado, es_pregunta_del_guion, espera_registro",
+    [
+        ("gemini-prueba", "1", True, True),
+        ("simulado", "1", True, True),
+        ("gemini-prueba", "1", False, False),
+        ("gemini-prueba", "0", True, False),
+    ],
+)
+def test_resumen_demo_respeta_la_lista_y_la_activacion(
+    monkeypatch, tmp_path, modelo, activado, es_pregunta_del_guion, espera_registro
+):
+    """El resumen de demo admite ambos modos y limita las preguntas guardadas."""
+    import json
+
+    monkeypatch.setattr(rag, "RAIZ", tmp_path)
+    monkeypatch.setenv("REGISTRO_DEMO", activado)
+    pregunta = (
+        "¿Cuánto cuesta la sesión familiar?"
+        if es_pregunta_del_guion
+        else "Consulta libre de prueba"
+    )
+    registro = {
+        "timestamp": "2026-12-14T13:00:00+00:00",
+        "trace_id": "demo-prueba",
+        "modelo_solicitado": modelo,
+        "abstencion": False,
+    }
+    metricas = {
+        "tiempos_ms": {"generacion": 10},
+        "input_tokens": 100,
+        "output_tokens": 20,
+        "costo_generacion_estimado_usd": 0.001,
+    }
+    rag.registrar_resumen_demo(pregunta, registro, metricas)
+
+    archivo = tmp_path / "logs" / "consultas_demo.jsonl"
+    assert archivo.is_file() == espera_registro
+    if espera_registro:
+        linea = json.loads(archivo.read_text(encoding="utf-8"))
+        assert linea["pregunta"] == pregunta
+        assert linea["modelo"] == modelo
+        assert linea["trace_id"] == registro["trace_id"]
+        assert linea["timestamp"] == registro["timestamp"]
+        assert {campo: linea[campo] for campo in metricas} == metricas

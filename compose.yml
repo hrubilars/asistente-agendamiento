@@ -18,6 +18,7 @@ services:
     # El archivo adicional de pruebas cambiará este valor expresamente.
     environment:
       RAG_MODO: real
+      REGISTRO_DEMO: ${REGISTRO_DEMO:-0}
       # Nginx quita /api al reenviar. Uvicorn informa ese prefijo a Swagger.
       UVICORN_ROOT_PATH: /api
       PERFIL_PROFESIONAL: ${PERFIL_PROFESIONAL:-fotografia}
@@ -44,6 +45,7 @@ services:
     <<: *api_base
     environment:
       RAG_MODO: real
+      REGISTRO_DEMO: ${REGISTRO_DEMO:-0}
       UVICORN_ROOT_PATH: /api-profesor
       PERFIL_PROFESIONAL: profesor
     volumes:

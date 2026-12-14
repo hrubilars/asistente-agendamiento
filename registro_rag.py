@@ -48,10 +48,9 @@ _bloqueo_demo = Lock()
 
 
 def registrar_resumen_demo(pregunta, registro, metricas):
-    """Escribe una línea aparte para una consulta ficticia del modo simulado."""
+    """Escribe una línea aparte para una consulta ficticia del guion."""
     if (
         os.getenv("REGISTRO_DEMO") != "1"
-        or registro["modelo_solicitado"] != "simulado"
         or pregunta not in PREGUNTAS_DEMO
     ):
         return
@@ -60,6 +59,7 @@ def registrar_resumen_demo(pregunta, registro, metricas):
         "timestamp": registro["timestamp"],
         "trace_id": registro["trace_id"],
         "pregunta": pregunta,
+        "modelo": registro["modelo_solicitado"],
         "abstencion": registro["abstencion"],
         **metricas,
     }, ensure_ascii=False) + "\n"
