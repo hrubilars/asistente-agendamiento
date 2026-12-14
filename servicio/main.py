@@ -83,6 +83,10 @@ def salud():
             "model": ErrorValidacion,
             "description": "La pregunta incumple las reglas de entrada.",
         },
+        503: {
+            "model": ErrorRespuesta,
+            "description": "Falta configurar Gemini o preparar el índice del perfil.",
+        },
         500: {
             "model": ErrorRespuesta,
             "description": "No se pudo completar la operación.",

@@ -11,6 +11,21 @@ from seguridad_rag import PreguntaBloqueada
 logger = logging.getLogger(__name__)
 
 
+class RAGNoDisponible(RuntimeError):
+    """Indica que falta un prerrequisito conocido del RAG real."""
+
+
+async def error_rag_no_disponible(
+    request: Request,
+    error: RAGNoDisponible,
+) -> JSONResponse:
+    """Devuelve únicamente el mensaje de instalación definido por el servicio."""
+    return JSONResponse(
+        status_code=503,
+        content={"codigo": 503, "mensaje": str(error)},
+    )
+
+
 async def error_http(
     request: Request,
     error: HTTPException,
@@ -120,4 +135,5 @@ def registrar(app: FastAPI) -> None:
         error_validacion,
     )
     app.add_exception_handler(PreguntaBloqueada, error_pregunta_bloqueada)
+    app.add_exception_handler(RAGNoDisponible, error_rag_no_disponible)
     app.add_exception_handler(Exception, error_interno)

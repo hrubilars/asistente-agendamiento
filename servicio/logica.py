@@ -5,6 +5,7 @@ import re
 from collections import OrderedDict
 from threading import Lock
 
+from chromadb.errors import NotFoundError
 from dotenv import load_dotenv
 from pydantic import ValidationError
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -15,6 +16,7 @@ from logging_rag import configurar_logger
 from recuperar_corpus import abrir_indice
 from registro_rag import registrar_consulta
 from seguridad_rag import normalizar_para_revision, validar_pregunta_segura
+from servicio.errores import RAGNoDisponible
 from servicio.herramientas_agenda import crear_herramientas_agenda
 from src.consumir_gemini import cargar_datos_profesional
 
@@ -77,15 +79,17 @@ def obtener_recursos():
             clave = os.getenv("GEMINI_API_KEY")
 
             if not clave:
-                raise RuntimeError("Falta configurar GEMINI_API_KEY.")
+                raise RAGNoDisponible("Falta configurar GEMINI_API_KEY.")
 
+            mensaje_indice = "El índice no está disponible. Ejecuta primero indexar_corpus.py indexar."
             if not (INDICE / "chroma.sqlite3").is_file():
-                raise RuntimeError(
-                    "No se encontró el índice. Ejecuta primero "
-                    "'python indexar_corpus.py indexar'."
-                )
+                raise RAGNoDisponible(mensaje_indice)
 
-            almacen = abrir_indice(clave)
+            try:
+                almacen = abrir_indice(clave)
+            except NotFoundError as error:
+                # Una base existente también puede carecer de la colección del perfil.
+                raise RAGNoDisponible(mensaje_indice) from error
             modelo = ChatGoogleGenerativeAI(
                 model=MODELO,
                 api_key=clave,

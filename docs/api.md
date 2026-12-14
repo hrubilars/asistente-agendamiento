@@ -142,6 +142,12 @@ Si el filtro de entrada bloquea la pregunta, la API devuelve
 `{"codigo":400,"mensaje":"La consulta fue bloqueada por el filtro de seguridad. Reformula tu pregunta."}`.
 El bloqueo ocurre antes de consultar la agenda, recuperar documentos o llamar al modelo.
 
+## POST /consultas — RAG no disponible · HTTP 503
+
+En modo real, si falta `GEMINI_API_KEY` o el índice del perfil no está
+disponible, la API devuelve `codigo: 503` y un mensaje con el paso de
+instalación que debes revisar. Los fallos inesperados conservan HTTP 500.
+
 ## POST /consultas — entrada inválida · HTTP 422
 
 ```json

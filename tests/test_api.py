@@ -238,3 +238,34 @@ def test_error_interno_no_expone_detalles(monkeypatch):
     }
     assert detalle_interno not in respuesta.text
     responder_simulado.assert_called_once()
+
+
+@pytest.mark.parametrize("caso", ["sin_clave", "sin_indice", "sin_coleccion"])
+def test_rag_real_informa_prerrequisitos_faltantes(monkeypatch, tmp_path, caso):
+    """Los problemas de instalación conocidos devuelven 503 sin llamar al modelo."""
+    from chromadb.errors import NotFoundError
+
+    monkeypatch.setenv("RAG_MODO", "real")
+    monkeypatch.setenv("GEMINI_API_KEY", "" if caso == "sin_clave" else "clave-ficticia")
+    monkeypatch.setattr(logica, "load_dotenv", Mock())
+    monkeypatch.setattr(logica, "_recursos", None)
+    monkeypatch.setattr(logica, "INDICE", tmp_path)
+    abrir = Mock(side_effect=NotFoundError("detalle interno de Chroma"))
+    modelo = Mock()
+    monkeypatch.setattr(logica, "abrir_indice", abrir)
+    monkeypatch.setattr(logica, "ChatGoogleGenerativeAI", modelo)
+    if caso == "sin_coleccion":
+        (tmp_path / "chroma.sqlite3").touch()
+
+    with TestClient(app) as cliente:
+        respuesta = cliente.post(
+            "/consultas", json={"pregunta": "¿Cuánto cuesta la sesión familiar?"}
+        )
+
+    assert respuesta.status_code == 503
+    assert respuesta.json()["codigo"] == 503
+    paso = "GEMINI_API_KEY" if caso == "sin_clave" else "indexar_corpus.py indexar"
+    assert paso in respuesta.json()["mensaje"]
+    assert "detalle interno" not in respuesta.text
+    assert abrir.call_count == int(caso == "sin_coleccion")
+    modelo.assert_not_called()
