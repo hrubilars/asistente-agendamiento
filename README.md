@@ -1300,12 +1300,12 @@ python -m pip install -r requirements-dev.txt
 | R3 · Cadena y RAG | [Flujo y decisiones](docs/arquitectura.md#flujo-de-una-consulta-documental). |
 | R4 · Prompts | [Plantilla de chat](responder_corpus.py) y [pruebas de roles](tests/parciales/test_prompt.py). |
 | R5 · Defensa | [Filtro](seguridad_rag.py), [plantilla delimitada](responder_corpus.py) y [pruebas de entrada](test_seguridad_preguntas.py). |
-| R6 · Corpus e índice | [Corpus](docs/corpus/), [indexador](indexar_corpus.py) y [búsqueda](recuperar_corpus.py). |
-| R7 · API | [Punto de entrada FastAPI](servicio/main.py) y [referencia HTTP](docs/api.md). |
+| R6 · Corpus e índice | [Corpus](docs/corpus/), [indexador](indexar_corpus.py) y [búsqueda](recuperar_corpus.py) y [pruebas de recuperación](tests/parciales/test_recuperacion.py). |
+| R7 · API | [Punto de entrada FastAPI](servicio/main.py) y [referencia HTTP](docs/api.md) y [pruebas de la API](tests/test_api.py). |
 | R8 · Pruebas | [Pruebas locales](tests/) y `python -m pytest -v`. |
 | R9 · Documentación | [Arquitectura, flujo y decisiones](docs/arquitectura.md). |
 | R10 · Secretos | [Plantilla de configuración](.env.example) y [reglas de exclusión](.gitignore). |
-| R11 · Docker | [Dockerfile](Dockerfile), [Compose](compose.yml) y [ensayo registrado](docs/registro_ejecucion.md). |
+| R11 · Docker | [Dockerfile](Dockerfile), [Compose](compose.yml) y [validación de cierre](docs/gate3.md#validación-de-cierre--14-de-diciembre-de-2026). |
 | R12 · Observabilidad | Resumen operativo en `logs/rag.jsonl` y registro de demostración descrito a continuación. |
 
 ### Comprobar la actualización del índice

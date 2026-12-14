@@ -1,5 +1,24 @@
 # Verificación del Gate 3
 
+## Validación de cierre · 14 de diciembre de 2026
+
+Versión técnica probada: [`a33b50e`](https://github.com/hrubilars/asistente-agendamiento/commit/a33b50e).
+
+| Comprobación | Evidencia |
+|---|---|
+| Instalación local desde un clon limpio | `probar_en_frio.py` pasó los 5 pasos en modo simulado, desde la instalación de dependencias hasta una consulta con cita. |
+| Pruebas automatizadas | 199 pruebas aprobadas, incluidas las tres regresiones de HTTP 503. El verificador de mitigaciones aprobó sus 21 comprobaciones. |
+| Docker desde un clon de GitHub | Arranque aislado con el Compose de pruebas. Ambas APIs devolvieron salud y consultas HTTP 200 con citas de sus respectivos corpus. El filtro devolvió HTTP 400. |
+| Gemini y observabilidad | En la instalación principal, Fotografía respondió $55.000 CLP con la fuente correspondiente. El JSONL de demostración registró una latencia total de 3260,68 ms, 288 tokens de entrada, 15 de salida y un costo estimado de USD 0,0001239. |
+| Persistencia y actualización de Chroma | En la instalación principal, dos ejecuciones consecutivas de `actualizar` reabrieron el índice persistente de Fotografía. Ambas conservaron 5 fragmentos y registraron 0 nuevos y 0 retirados. |
+| Secretos y datos de prueba | Pasó el verificador de secretos del repositorio. El proyecto documenta los datos del corpus como ficticios en la [visión del producto](vision-producto.md). |
+
+El clon aislado ejercitó el arranque sin credenciales. Las comprobaciones con
+Gemini y Chroma se hicieron en la instalación principal. La modalidad de
+demostración y el registro de entrega quedan pendientes.
+
+## Corrida de referencia · 10 de diciembre de 2026
+
 Corrida del 10 de diciembre de 2026 sobre `5c43e12` en la rama `gate-3`.
 Se ejecutó el verificador con Docker y ensayo en frío.
 
