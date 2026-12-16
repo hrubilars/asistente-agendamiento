@@ -162,3 +162,37 @@ def test_aprobaciones_concurrentes_para_el_mismo_cupo(cliente):
         )
 
     comprobar_reserva(cliente, True)
+
+
+def test_chat_consulta_disponibilidad_en_lenguaje_natural(cliente, monkeypatch):
+    from datetime import datetime
+
+    from servicio import logica
+
+    class RelojDemo:
+        @staticmethod
+        def now(zona):
+            return datetime(2026, 12, 16, tzinfo=zona)
+
+    monkeypatch.setattr(logica, "datetime", RelojDemo)
+    monkeypatch.setattr(logica, "cargar_datos_profesional", agenda.cargar_datos_profesional)
+
+    def consultar(pregunta):
+        respuesta = cliente.post("/consultas", json={"pregunta": pregunta})
+        assert respuesta.status_code == 200
+        assert respuesta.json()["fuentes"] == []
+        return respuesta.json()["respuesta"]
+
+    explicita = consultar("Disponibilidad: Clase individual | 2026-12-10")
+    assert "10:00" in explicita
+    assert consultar("¿Hay disponibilidad para clases individuales el 10 de diciembre?") == explicita
+    assert consultar("¿Hay cupos para clase individual el 2026-12-10?") == explicita
+    assert consultar("¿Hay disponibilidad para clase individual el 10 de diciembre de 2026?") == explicita
+    assert "¿Para qué fecha" in consultar("¿Hay cupos para clase individual?")
+    assert "no es válida" in consultar("¿Hay cupos para clase individual el 31 de febrero?")
+    assert "¿Por cuál servicio" in consultar("¿Hay cupos el 10 de diciembre?")
+    assert "No hay horarios" in consultar("¿Hay cupos para clase individual el 11 de diciembre?")
+
+    identificador = crear_solicitud(cliente)
+    assert decidir(cliente, identificador, "aprobar", CLAVE).status_code == 200
+    assert "No hay horarios" in consultar("¿Hay cupos para clase individual el 10 de diciembre?")

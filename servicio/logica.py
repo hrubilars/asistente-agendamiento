@@ -3,6 +3,8 @@
 import os
 import re
 from collections import OrderedDict
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from threading import Lock
 
 from chromadb.errors import NotFoundError
@@ -150,16 +152,79 @@ def pregunta_con_contexto(pregunta, session_id):
         return f"{pregunta} (Servicio consultado: {servicio})."
 
 
+MESES_AGENDA = (
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
+)
+INTENCION_DISPONIBILIDAD = re.compile(
+    r"\b(?:(?:hay|tienes?|tienen|queda[n]?|ver|consultar|revisar|"
+    r"quisiera saber la|quiero saber la)\s+(?:la\s+)?"
+    r"(?:disponibilidad|cupos?|horarios?|horas?\s+libres?)"
+    r"|(?:que|cuales son los)\s+(?:cupos|horarios)\s+(?:hay|tienes|estan disponibles))\b"
+)
+FECHA_ISO_AGENDA = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
+FECHA_ESCRITA_AGENDA = re.compile(
+    r"\b(?P<dia>\d{1,2}) de (?P<mes>" + "|".join(MESES_AGENDA)
+    + r")(?: del? (?P<anio>\d{4}))?\b"
+)
+
+
+def interpretar_disponibilidad(pregunta):
+    """Resuelve una consulta explícita de cupos con el catálogo del perfil."""
+    texto = normalizar_para_revision(pregunta)
+    if not INTENCION_DISPONIBILIDAD.search(texto):
+        return None
+
+    servicios = []
+    for entrada in cargar_datos_profesional()["servicios"]:
+        nombre = entrada["nombre"]
+        palabras = normalizar_para_revision(nombre).split()
+        patron = r"\b" + r"\s+".join(
+            re.escape(palabra) + r"(?:es|s)?"
+            for palabra in palabras
+        ) + r"\b"
+        if re.search(patron, texto):
+            servicios.append(nombre)
+
+    if len(servicios) != 1:
+        return "¿Por cuál servicio quieres consultar disponibilidad?"
+
+    fechas = list(FECHA_ISO_AGENDA.finditer(texto))
+    fechas.extend(FECHA_ESCRITA_AGENDA.finditer(texto))
+    if len(fechas) != 1:
+        return "¿Para qué fecha quieres consultar? Indica una sola, por ejemplo 10 de diciembre de 2026."
+
+    fecha = fechas[0]
+    try:
+        if fecha.re is FECHA_ISO_AGENDA:
+            dia_consulta = date.fromisoformat(fecha.group())
+        else:
+            anio = fecha.group("anio")
+            if anio is None:
+                anio = datetime.now(ZoneInfo("America/Santiago")).year
+            mes = MESES_AGENDA.index(fecha.group("mes")) + 1
+            dia_consulta = date(int(anio), mes, int(fecha.group("dia")))
+    except ValueError:
+        return "Esa fecha no es válida. Indícame una fecha, por ejemplo 10 de diciembre de 2026."
+
+    return servicios[0], dia_consulta.isoformat()
+
+
 def responder_agenda(pregunta):
-    """Ejecuta comandos explícitos del chat con las herramientas de agenda."""
+    """Consulta cupos y procesa solicitudes explícitas del chat."""
     accion, separador, contenido = pregunta.partition(":")
     accion = normalizar_para_revision(accion)
-    if not separador or accion not in {"disponibilidad", "solicitar hora"}:
-        return None
+    if separador and accion in {"disponibilidad", "solicitar hora"}:
+        campos = [campo.strip() for campo in contenido.split("|")]
+    else:
+        consulta = interpretar_disponibilidad(pregunta)
+        if consulta is None or isinstance(consulta, str):
+            return consulta
+        accion = "disponibilidad"
+        campos = consulta
 
     preparar_registro()
     consultar, solicitar = crear_herramientas_agenda()
-    campos = [campo.strip() for campo in contenido.split("|")]
 
     # Una solicitud cambia la base de datos. Exigimos una acción explícita
     # y los cuatro datos, para que una pregunta informativa no cree una cita.
