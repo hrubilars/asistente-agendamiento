@@ -1,5 +1,19 @@
 # Verificación del Gate 3
 
+## Entrega registrada · 16 de diciembre de 2026
+
+La entrega se registró en Skillnest con el enlace a la
+[rama `gate-3`](https://github.com/hrubilars/asistente-agendamiento/tree/gate-3).
+La versión entregada, [`f8376f3`](https://github.com/hrubilars/asistente-agendamiento/commit/f8376f3),
+pasó las 201 pruebas, el ensayo desde un clon limpio (5 de 5 pasos en modo
+simulado) y el verificador de secretos.
+
+La [demostración grabada](Gate3_Hector_Rubilar_Demo.mov) dura 4 minutos y
+39 segundos. Muestra el arranque con Docker, una consulta real con fuente,
+el bloqueo HTTP 400, el flujo de agenda y el registro JSONL. En la
+[clase del 14 de diciembre](https://drive.google.com/file/d/1rPdkBxqnb255KoL7V-k9Q3NFC1tB8YHf/view)
+se confirmó la modalidad de entrega con video o demostración en vivo.
+
 ## Solicitud de hora en un mensaje
 
 En la copia de trabajo, la suite registró 201 pruebas aprobadas. La
@@ -33,8 +47,7 @@ Versión técnica probada: [`a33b50e`](https://github.com/hrubilars/asistente-ag
 | Secretos y datos de prueba | Pasó el verificador de secretos del repositorio. El proyecto documenta los datos del corpus como ficticios en la [visión del producto](vision-producto.md). |
 
 El clon aislado ejercitó el arranque sin credenciales. Las comprobaciones con
-Gemini y Chroma se hicieron en la instalación principal. La modalidad de
-demostración y el registro de entrega quedan pendientes.
+Gemini y Chroma se hicieron en la instalación principal.
 
 ## Corrida de referencia · 10 de diciembre de 2026
 
@@ -62,14 +75,14 @@ persona está exenta según la confirmación de la profesora. El ensayo
 desde un clon limpio y la ejecución con Docker pasaron en esta corrida.
 El resultado corresponde al verificador técnico de preentrega.
 
-## Condiciones no compensables propuestas
+### Condiciones registradas en la corrida de referencia
 
 - **NC-1 · PASA.** La solucion se ejecuta de punta a punta en el entorno contenerizado.
 - **NC-2 · PASA.** El servicio expone endpoints funcionales y validados.
-- **NC-3 · PENDIENTE.** La demo se ejecuta en vivo sobre la solucion construida, no sobre material grabado. Que la demostracion corra en vivo, en la defensa.
+- **NC-3 · Pendiente al 10 de diciembre.** La demostración se incorporó a la entrega del 16 de diciembre mediante el video enlazado arriba.
 - **NC-4 · PENDIENTE.** Sin credenciales ni datos reales en el repositorio ni en el corpus. Que los datos del corpus sean simulados.
 
-## Evidencia revisada en esta corrida
+### Evidencia revisada en esta corrida
 
 - **Codigo y contenedor · PASA.** `Dockerfile`, `compose.yml`, `servicio/main.py`
 - **README tecnico · PASA.** `README.md`
@@ -77,9 +90,8 @@ El resultado corresponde al verificador técnico de preentrega.
 - **Ensayo de la demostración · PASA.** `ensayo_demo.py`, `docs/demo_respaldo.md`.
 - **Guion de defensa · PASA.** `docs/defensa.md`.
 
-## Alcance de la verificación
+### Alcance de la corrida de referencia
 
 La corrida cubre el código, la instalación limpia, Docker y el ensayo
-automatizado. La presentación y la demostración para evaluación se
-revisan por separado. La confirmación del carácter ficticio del corpus
-corresponde a la revisión humana.
+automatizado. La revisión humana del carácter ficticio del corpus quedó
+fuera del verificador automático.
