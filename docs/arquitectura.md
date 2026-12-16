@@ -234,5 +234,6 @@ corresponde a las preguntas documentales.
 - **Herramientas.** Chroma recupera las fuentes. Las herramientas de agenda
   consultan SQLite con el servicio y la fecha del perfil activo. La
   disponibilidad admite preguntas en lenguaje natural y el formato
-  explícito. Crear una solicitud requiere un comando explícito. La decisión
-  del profesional requiere autorización en la API.
+  explícito. Para crear una solicitud se acepta una petición directa en
+  un solo mensaje con servicio, fecha, hora y correo, o el comando
+  explícito. La decisión del profesional requiere autorización en la API.

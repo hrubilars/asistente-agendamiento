@@ -516,8 +516,16 @@ con el formato explícito:
 Disponibilidad: Clase individual | 2026-12-10
 ```
 
-Si la respuesta ofrece las 10:00, puedes enviar una solicitud con
-un contacto ficticio:
+Si aparece el cupo de las 10:00, puedes solicitarlo en un solo mensaje:
+
+```text
+Quiero solicitar una hora para la clase individual el 10 de diciembre de 2026 a las 10:00. Mi correo es demo@example.invalid.
+```
+
+Incluye el servicio, la fecha, la hora y el correo en el mismo mensaje.
+Si falta algún dato, vuelve a enviar la solicitud completa. El asistente
+devuelve un identificador y el estado pendiente de confirmación.
+También puedes usar el formato explícito:
 
 ```text
 Solicitar hora: Clase individual | 2026-12-10 | 10:00 | demo@example.invalid

@@ -1,5 +1,13 @@
 # Verificación del Gate 3
 
+## Solicitud de hora en un mensaje
+
+En la copia de trabajo, la suite registró 201 pruebas aprobadas. La
+regresión verifica que una solicitud en lenguaje natural con los cuatro
+datos quede pendiente, que una consulta de disponibilidad y una solicitud
+sin correo no creen registros, que el comando explícito siga funcionando
+y que no se pueda solicitar un cupo después de confirmarlo.
+
 ## Consulta de disponibilidad · 16 de diciembre de 2026
 
 La rama incluye el cambio [`9b07486`](https://github.com/hrubilars/asistente-agendamiento/commit/9b07486).

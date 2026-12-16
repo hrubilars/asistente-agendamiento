@@ -196,3 +196,37 @@ def test_chat_consulta_disponibilidad_en_lenguaje_natural(cliente, monkeypatch):
     identificador = crear_solicitud(cliente)
     assert decidir(cliente, identificador, "aprobar", CLAVE).status_code == 200
     assert "No hay horarios" in consultar("¿Hay cupos para clase individual el 10 de diciembre?")
+
+
+def test_chat_solicita_hora_en_una_frase(cliente, monkeypatch):
+    from servicio import logica
+
+    monkeypatch.setattr(logica, "cargar_datos_profesional", agenda.cargar_datos_profesional)
+
+    def enviar(pregunta):
+        respuesta = cliente.post("/consultas", json={"pregunta": pregunta})
+        assert respuesta.status_code == 200
+        assert respuesta.json()["fuentes"] == []
+        return respuesta.json()["respuesta"]
+
+    def contactos_guardados():
+        cliente.get("/solicitudes/no-existe")
+        with closing(connect(agenda.RUTA_AGENDA)) as conexion:
+            return conexion.execute("SELECT contacto FROM solicitudes").fetchall()
+
+    pedido = "Quiero solicitar una hora para la clase individual el 10 de diciembre de 2026 a las 10:00"
+    assert "en un solo mensaje" in enviar(pedido)
+    assert "10:00" in enviar("¿Hay disponibilidad para clase individual el 10 de diciembre de 2026?")
+    assert contactos_guardados() == []
+
+    respuesta = enviar(f"{pedido}. Mi correo es Demo+gate@example.invalid.")
+    assert "pendiente de confirmación" in respuesta
+    identificador = respuesta.split()[1]
+    assert contactos_guardados() == [("Demo+gate@example.invalid",)]
+    assert cliente.get(f"/solicitudes/{identificador}").json()["estado"] == "pendiente"
+    assert "pendiente de confirmación" in enviar(
+        "Solicitar hora: Clase individual | 2026-12-10 | 10:00 | demo@example.invalid"
+    )
+    assert decidir(cliente, identificador, "aprobar", CLAVE).status_code == 200
+    assert "no está disponible" in enviar(f"{pedido}. Mi correo es tercero@example.invalid.")
+    assert len(contactos_guardados()) == 2

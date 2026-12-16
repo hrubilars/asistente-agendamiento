@@ -169,11 +169,35 @@ FECHA_ESCRITA_AGENDA = re.compile(
 )
 
 
-def interpretar_disponibilidad(pregunta):
-    """Resuelve una consulta explícita de cupos con el catálogo del perfil."""
+INTENCION_SOLICITUD = re.compile(
+    r"^(?:quiero|quisiera) (?:solicitar|pedir|agendar|reservar)\b"
+)
+HORA_AGENDA = re.compile(r"(?<![\d:])(?:[01]?\d|2[0-3]):[0-5]\d(?![\d:])")
+CORREO_AGENDA = re.compile(
+    r"\b[A-Z0-9_+%-]+(?:\.[A-Z0-9_+%-]+)*@"
+    r"[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}\b",
+    re.IGNORECASE,
+)
+
+
+def interpretar_agenda(pregunta):
+    """Reconoce consultas de cupos y peticiones directas de solicitud."""
     texto = normalizar_para_revision(pregunta)
-    if not INTENCION_DISPONIBILIDAD.search(texto):
+    solicitar = INTENCION_SOLICITUD.match(texto) and not re.search(r"[¿?]", texto)
+    if not solicitar and not INTENCION_DISPONIBILIDAD.search(texto):
         return None
+
+    operacion = "solicitar hora" if solicitar else "disponibilidad"
+    mensaje_solicitud = (
+        "Envía en un solo mensaje el servicio, la fecha, la hora y el correo. "
+        "Por ejemplo: Quiero solicitar una hora para la clase individual "
+        "el 10 de diciembre de 2026 a las 10:00. Mi correo es demo@example.invalid."
+    )
+    if solicitar:
+        horas = HORA_AGENDA.findall(texto)
+        correos = CORREO_AGENDA.findall(pregunta)
+        if len(horas) != 1 or len(correos) != 1:
+            return mensaje_solicitud
 
     servicios = []
     for entrada in cargar_datos_profesional()["servicios"]:
@@ -187,11 +211,15 @@ def interpretar_disponibilidad(pregunta):
             servicios.append(nombre)
 
     if len(servicios) != 1:
+        if solicitar:
+            return mensaje_solicitud
         return "¿Por cuál servicio quieres consultar disponibilidad?"
 
     fechas = list(FECHA_ISO_AGENDA.finditer(texto))
     fechas.extend(FECHA_ESCRITA_AGENDA.finditer(texto))
     if len(fechas) != 1:
+        if solicitar:
+            return mensaje_solicitud
         return "¿Para qué fecha quieres consultar? Indica una sola, por ejemplo 10 de diciembre de 2026."
 
     fecha = fechas[0]
@@ -207,7 +235,10 @@ def interpretar_disponibilidad(pregunta):
     except ValueError:
         return "Esa fecha no es válida. Indícame una fecha, por ejemplo 10 de diciembre de 2026."
 
-    return servicios[0], dia_consulta.isoformat()
+    campos = (servicios[0], dia_consulta.isoformat())
+    if solicitar:
+        campos += (horas[0], correos[0])
+    return operacion, campos
 
 
 def responder_agenda(pregunta):
@@ -217,11 +248,10 @@ def responder_agenda(pregunta):
     if separador and accion in {"disponibilidad", "solicitar hora"}:
         campos = [campo.strip() for campo in contenido.split("|")]
     else:
-        consulta = interpretar_disponibilidad(pregunta)
+        consulta = interpretar_agenda(pregunta)
         if consulta is None or isinstance(consulta, str):
             return consulta
-        accion = "disponibilidad"
-        campos = consulta
+        accion, campos = consulta
 
     preparar_registro()
     consultar, solicitar = crear_herramientas_agenda()
