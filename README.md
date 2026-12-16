@@ -505,6 +505,14 @@ una dirección ausente del corpus.
 Con el perfil `profesor` en una agenda nueva, escribe en el chat:
 
 ```text
+¿Hay disponibilidad para clases individuales el 10 de diciembre de 2026?
+```
+
+La consulta usa la agenda del perfil seleccionado. Si omites el año,
+se usa el año actual en Chile. También puedes consultar el mismo cupo
+con el formato explícito:
+
+```text
 Disponibilidad: Clase individual | 2026-12-10
 ```
 

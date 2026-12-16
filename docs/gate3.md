@@ -1,5 +1,16 @@
 # Verificación del Gate 3
 
+## Consulta de disponibilidad · 16 de diciembre de 2026
+
+La rama incluye el cambio [`9b07486`](https://github.com/hrubilars/asistente-agendamiento/commit/9b07486).
+Tras reconstruir Docker, los tres servicios quedaron saludables. En el chat,
+Profesor particular respondió con el cupo de las 10:00 a una pregunta en
+lenguaje natural por el 10 de diciembre. En Fotografía, la consulta por
+una sesión familiar reconoció el servicio e informó que no había horarios
+disponibles. La corrida de pruebas en la copia de trabajo del parche
+registró 200 pruebas aprobadas, incluida la regresión que compara la
+consulta natural con el comando y comprueba el retiro del cupo tras aprobar.
+
 ## Validación de cierre · 14 de diciembre de 2026
 
 Versión técnica probada: [`a33b50e`](https://github.com/hrubilars/asistente-agendamiento/commit/a33b50e).

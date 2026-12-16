@@ -60,7 +60,7 @@ o la respuesta no cumple los controles, el asistente se abstiene.
 | `agente_documental.py` | Coordinar la conversación documental con memoria por sesión. |
 | `herramienta_documental.py` | Exponer el RAG como herramienta y conservar respuesta, fuentes y trazabilidad. |
 | `servicio/main.py` | Exponer la consulta documental y la agenda mediante FastAPI. |
-| `servicio/logica.py` | Seleccionar el modo RAG, conservar contexto de servicio y ejecutar comandos explícitos de agenda. |
+| `servicio/logica.py` | Seleccionar el modo RAG, conservar contexto de servicio y dirigir consultas de disponibilidad y solicitudes a la agenda. |
 | `servicio/agenda.py` | Consultar cupos, registrar solicitudes y guardar decisiones en SQLite. |
 | `frontend/src/` | Interfaz React para consultas y solicitudes de hora. |
 | `compose.yml` | Ejecutar la API y la interfaz, conectar los servicios y conservar volúmenes. |
@@ -232,5 +232,7 @@ corresponde a las preguntas documentales.
   fuente en casos comparativos de la ejecución simulada.
   [Bitácora de ajustes](bitacora_ajustes.md).
 - **Herramientas.** Chroma recupera las fuentes. Las herramientas de agenda
-  consultan SQLite mediante comandos explícitos, con persistencia y
-  controles de autorización propios de la API.
+  consultan SQLite con el servicio y la fecha del perfil activo. La
+  disponibilidad admite preguntas en lenguaje natural y el formato
+  explícito. Crear una solicitud requiere un comando explícito. La decisión
+  del profesional requiere autorización en la API.

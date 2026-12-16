@@ -16,10 +16,10 @@ Usar el perfil profesor en modo simulado con una agenda de demostración limpia.
 |---|---|---|
 | 01 | Consultar la salud de la API. | HTTP 200 y modo simulado. |
 | 02 | Preguntar cuánto dura la clase individual. | 60 minutos y la cita de su ficha. |
-| 03 | Consultar los horarios de Clase individual para el 10 de diciembre de 2026. | El cupo de las 10:00. |
+| 03 | Preguntar «¿Hay disponibilidad para clases individuales el 10 de diciembre de 2026?». | El cupo de las 10:00. |
 | 04 | Pedir ese cupo desde el chat con un contacto ficticio. | El identificador permite consultar el estado pendiente. |
 | 05 | Intentar aprobar sin clave. | HTTP 403 y la solicitud sigue pendiente. |
-| 06 | Aprobar con la clave del profesional y volver a consultar los horarios. | Solicitud confirmada y cupo retirado. |
+| 06 | Aprobar con la clave del profesional y repetir la misma pregunta de disponibilidad. | Solicitud confirmada y cupo retirado. |
 | 07 | Preguntar por la dirección exacta del profesor. | Abstención y lista de fuentes vacía. |
 
 Si falla el entorno, señalar en qué paso ocurrió y mostrar el [respaldo del ensayo local](demo_respaldo.md). Ese respaldo se generó con FastAPI y SQLite temporal.
@@ -32,7 +32,7 @@ En la prueba con el modelo real, nueve respuestas válidas tardaron menos de 60 
 
 ## 7:15–8:00 · Cierre y límites
 
-El recorrido quedó probado desde una consulta hasta una decisión autorizada. La agenda usa datos ficticios y los comandos de horario son explícitos. Cerrar mostrando el registro de ejecución y la evidencia del ensayo de instalación limpia.
+El recorrido quedó probado desde una consulta hasta una decisión autorizada. La agenda usa datos ficticios. La disponibilidad se consulta en lenguaje natural y la solicitud se crea con un comando explícito. Cerrar mostrando el registro de ejecución y la evidencia del ensayo de instalación limpia.
 
 ## Diapositivas
 
