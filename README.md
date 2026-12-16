@@ -21,6 +21,8 @@ límites y evidencias.
 
 ## Entrega Gate 3
 
+- [Video demostrativo de Gate 3](docs/Gate3_Hector_Rubilar_Demo.mov)
+
 - [Informe de preentrega y su alcance](docs/gate3.md)
 - [Presentación ejecutiva (PDF)](docs/presentacion_gate3.pdf)
 - [Guion de defensa](docs/defensa.md)
